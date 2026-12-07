@@ -4,5 +4,5 @@ import expoConfig from "eslint-config-expo/flat";
 
 export default defineConfig([
   expoConfig,
-  { ignores: ["dist/*", "supabase/*", ".taste-skill/*", "node_modules/*"] },
+  { ignores: ["dist/*", "supabase/*", ".taste-skill/*", "node_modules/*", "public/vendor/*", ".wrangler/*"] },
 ]);

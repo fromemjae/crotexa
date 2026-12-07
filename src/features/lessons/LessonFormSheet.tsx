@@ -9,7 +9,7 @@ import { TextField } from "@/ui/TextField";
 
 type Props = { open: boolean; onClose: () => void; subjectId: string; lesson?: Lesson | null };
 
-/** Add a lesson to a subject, or rename one. Uploading sources arrives in Phase 2. */
+/** Add a blank lesson to a subject (cards written by hand), or rename one. */
 export function LessonFormSheet({ open, onClose, subjectId, lesson }: Props) {
   return (
     <Sheet

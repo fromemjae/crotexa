@@ -1,0 +1,15 @@
+# Cloudflare Worker: backup AI relay (Workers Free plan, no card needed).
+# Secrets (wrangler secret put <NAME> --config workers/ai-relay/wrangler.toml):
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY, GROQ_API_KEY,
+#   OPENROUTER_API_KEY, CF_ACCOUNT_ID, CF_AI_TOKEN
+name = "cortexa-ai-relay"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# Comma-separated app origins (primary + backup hosting). Add http://localhost:8081 for dev.
+ALLOWED_ORIGINS = "https://cortexa.pages.dev"
+
+[observability]
+enabled = true

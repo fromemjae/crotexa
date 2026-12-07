@@ -1,0 +1,31 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+
+import { markdownToPlain, renderMarkdown } from "@/lib/markdown";
+
+describe("sanitised Markdown", () => {
+  it("renders the reviewer subset", () => {
+    const html = renderMarkdown("## Cells\n\n- **Nucleus**: stores *DNA*\n- `ATP`");
+    expect(html).toContain("<h2>Cells</h2>");
+    expect(html).toContain("<strong>Nucleus</strong>");
+    expect(html).toContain("<em>DNA</em>");
+  });
+
+  it("shows raw HTML as text instead of running it", () => {
+    const html = renderMarkdown('Hi <script>alert(1)</script> <img src=x onerror="alert(1)"> <b onclick="x()">b</b>');
+    expect(html).not.toMatch(/<(script|img|b)[\s>]/);
+    expect(html).not.toMatch(/<[^>]+\son\w+=/);
+    expect(html).toContain("&lt;script&gt;");
+  });
+
+  it("drops images and unsafe links, hardens safe ones", () => {
+    const html = renderMarkdown("![pic](https://x.test/a.png) [bad](javascript:alert(1)) [ok](https://example.org)");
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("javascript:");
+    expect(html).toContain('<a href="https://example.org" target="_blank" rel="noopener noreferrer nofollow">ok</a>');
+  });
+
+  it("flattens Markdown to plain text", () => {
+    expect(markdownToPlain("## Title\n- **Bold** and [link](https://x)")).toBe("Title\n• Bold and link");
+  });
+});

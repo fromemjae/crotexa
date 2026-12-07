@@ -7,7 +7,9 @@
       "@/*": [
         "./src/*"
       ]
-    }
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
   },
   "include": [
     "**/*.ts",
@@ -20,7 +22,8 @@
   "exclude": [
     "node_modules",
     "dist",
+    "src/sw",
     "supabase/functions",
-    "src/sw"
+    "workers"
   ]
 }

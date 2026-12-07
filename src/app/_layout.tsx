@@ -9,6 +9,7 @@ import { ActivityIndicator, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
+import { startGenerationRunner } from "@/features/generation/generate";
 import { requestPersistentStorage } from "@/lib/platform/storagePersist";
 import { registerServiceWorker } from "@/lib/platform/serviceWorker";
 import { setMeta } from "@/data/local/db";
@@ -29,16 +30,22 @@ function Splash() {
 function RootNavigator() {
   const { state } = useAuth();
   const { scheme } = useTheme();
-  if (state === "loading") return <Splash />;
   const inApp = state === "signed-in" || state === "local";
+  // Resume reviewer generation left queued by a closed tab or a busy day (plan §6).
+  useEffect(() => (state === "signed-in" ? startGenerationRunner() : undefined), [state]);
+  if (state === "loading") return <Splash />;
   return (
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, animation: "slide_from_right", contentStyle: { flex: 1 } }}>
         <Stack.Protected guard={inApp}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="subject/[id]" />
-          <Stack.Screen name="lesson/[id]" />
+          <Stack.Screen name="subject/[id]/index" />
+          <Stack.Screen name="subject/[id]/upload" options={{ animation: "slide_from_bottom" }} />
+          <Stack.Screen name="lesson/[id]/index" />
+          <Stack.Screen name="lesson/[id]/reviewer" />
+          <Stack.Screen name="lesson/[id]/cards" />
+          <Stack.Screen name="lesson/[id]/questions" />
         </Stack.Protected>
         {/* Reachable signed out, and from local mode ("Sign in to sync"). */}
         <Stack.Protected guard={state !== "signed-in"}>

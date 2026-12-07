@@ -4,7 +4,8 @@
  * strips the types (Node's built-in stripper) and writes dist/sw.js with the build id and
  * precache list filled in.
  * - Navigations: network first, fall back to the cached shell (SPA: every route is index.html).
- * - Hashed build assets (/_expo/static/*) and fonts: cache first (immutable).
+ * - Hashed build assets (/_expo/static/*), fonts and versioned parsers (/vendor/<pkg>-<ver>/,
+ *   cached on first use so files can be read offline): cache first (immutable).
  * - Everything else same-origin: stale-while-revalidate.
  * - Cross-origin requests (Supabase, AI relays) are never cached here: data lives in IndexedDB.
  */
@@ -82,7 +83,7 @@ self.addEventListener("fetch", (event: FetchEvent) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === "navigate") return event.respondWith(networkFirstShell(req));
-  const immutable = url.pathname.includes("/_expo/static/") || /\.(ttf|woff2?)$/.test(url.pathname);
+  const immutable = url.pathname.includes("/_expo/static/") || url.pathname.includes("/vendor/") || /\.(ttf|woff2?)$/.test(url.pathname);
   event.respondWith(immutable ? cacheFirst(req) : staleWhileRevalidate(req));
 });
 

@@ -34,7 +34,16 @@ beforeAll(async () => {
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth to anon, authenticated;
     grant execute on function auth.uid() to anon, authenticated;
-    grant usage on schema public to anon, authenticated;
+    grant usage on schema public to anon, authenticated, service_role;
+    -- Minimal stand-in for Supabase Storage (buckets, objects, foldername()).
+    create schema storage;
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint);
+    create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+    alter table storage.objects enable row level security;
+    create function storage.foldername(name text) returns text[] language sql immutable as
+      $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+    grant usage on schema storage to authenticated;
+    grant select, insert, delete on storage.objects to authenticated;
   `);
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
     await pg.exec(readFileSync(new URL(f, dir), "utf8"));
@@ -158,5 +167,52 @@ describe("sync triggers", () => {
       const col = t === "profiles" ? "id" : "user_id";
       expect((await pg.query(`select count(*)::int as n from public.${t} where ${col}='${A}'`)).rows, t).toEqual([{ n: 0 }]);
     }
+  });
+});
+
+/** Runs SQL as the relay's service role. */
+async function asService<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+  await pg.exec("set role service_role;");
+  try {
+    return (await pg.query<T>(sql, params)).rows;
+  } finally {
+    await pg.exec("reset role;");
+  }
+}
+
+describe("AI relay functions", () => {
+  const C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  beforeAll(async () => {
+    await pg.exec(`insert into auth.users (id, email) values ('${C}', 'c@x.test') on conflict do nothing;`);
+  });
+
+  it("enforces and refunds the per-user daily quota atomically", async () => {
+    const take = async (delta: number) =>
+      (await asService<{ ok: boolean }>(`select public.adjust_user_quota($1, 'upload', 2, $2) as ok`, [C, delta]))[0]!.ok;
+    expect([await take(1), await take(1), await take(1)]).toEqual([true, true, false]);
+    expect(await take(-1)).toBe(true);
+    expect(await take(1)).toBe(true);
+    expect((await as(C, "select uploads from public.user_daily_usage"))[0]).toEqual({ uploads: 2 });
+  });
+
+  it("accumulates provider usage and stores cooldowns", async () => {
+    await asService(`select public.record_provider_usage('groq', (now() at time zone 'utc')::date, 1, 100, 50)`);
+    await asService(`select public.record_provider_usage('groq', (now() at time zone 'utc')::date, 2, 10, 5)`);
+    await asService(`select public.set_provider_cooldown('groq', now() + interval '2 minutes', 2)`);
+    const [row] = (await pg.query<Record<string, unknown>>("select requests, input_tokens, output_tokens, cooldown_level from public.provider_usage where provider = 'groq'")).rows;
+    expect(row).toMatchObject({ requests: 3, cooldown_level: 2 });
+    expect(Number(row!.input_tokens) + Number(row!.output_tokens)).toBe(165);
+  });
+
+  it("keeps the relay functions away from students", async () => {
+    await expect(as(C, `select public.adjust_user_quota('${C}', 'upload', 999, -100)`)).rejects.toThrow(/permission denied/);
+    await expect(as(C, `select public.record_provider_usage('x', current_date, 1, 1, 1)`)).rejects.toThrow(/permission denied/);
+  });
+
+  it("limits the originals bucket to the owner's folder", async () => {
+    await as(C, `insert into storage.objects (bucket_id, name) values ('originals', '${C}/s1.pdf')`);
+    await expect(as(C, `insert into storage.objects (bucket_id, name) values ('originals', '${B}/s2.pdf')`)).rejects.toThrow(/row-level security/);
+    expect(await as(B, "select name from storage.objects")).toEqual([]);
+    expect((await as(C, "select name from storage.objects")).map((r) => r.name)).toEqual([`${C}/s1.pdf`]);
   });
 });

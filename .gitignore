@@ -51,3 +51,12 @@ coverage/
 playwright-report/
 test-results/
 supabase/.temp/
+
+# generated vendor copies (scripts/vendor.ts)
+public/vendor/
+src/ingest/vendorPaths.gen.ts
+
+# AI relay: generated copy for the Supabase bundler (npm run relay:sync)
+supabase/functions/_shared/
+.wrangler/
+workers/ai-relay/.dev.vars

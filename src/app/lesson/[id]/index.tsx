@@ -1,0 +1,151 @@
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import type { ComponentType } from "react";
+import { useState } from "react";
+import { View } from "react-native";
+
+import { deleteLesson } from "@/data/repos/lessons";
+import { GenerationPanel } from "@/features/lessons/GenerationPanel";
+import { LessonFormSheet } from "@/features/lessons/LessonFormSheet";
+import { LESSON_STATUS } from "@/features/lessons/lessonStatus";
+import { useLessonData } from "@/features/lessons/useLessonData";
+import { useTheme } from "@/theme/ThemeProvider";
+import { PressableCard } from "@/ui/Card";
+import { ConfirmSheet } from "@/ui/ConfirmSheet";
+import { EmptyState } from "@/ui/EmptyState";
+import { IconButton } from "@/ui/IconButton";
+import { ChevronRight, FileText, FileUp, Layers, ListChecks, Pencil, Trash2 } from "@/ui/icons";
+import { Button } from "@/ui/Button";
+import { Screen } from "@/ui/Screen";
+import { ScreenHeader } from "@/ui/ScreenHeader";
+import { StatusBadge } from "@/ui/StatusBadge";
+import { Text } from "@/ui/Text";
+
+type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** Lesson hub: generation state, then the three ways to study it. */
+export default function LessonScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const data = useLessonData(id);
+  const { colors } = useTheme();
+  const [renaming, setRenaming] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  if (data === null) {
+    return (
+      <Screen header={<ScreenHeader />}>
+        <View className="pt-6">
+          <EmptyState title="Lesson not found" body="It may have been deleted on another device." />
+        </View>
+      </Screen>
+    );
+  }
+  if (!data) return <Screen header={<ScreenHeader />}>{null}</Screen>;
+
+  const { lesson, subject, reviewer, cards, questions, sources } = data;
+  const status = LESSON_STATUS[lesson.status];
+  const words = sources.reduce((n, s) => n + (s.word_count ?? 0), 0);
+  const flaggedCards = cards.filter((c) => c.flagged).length;
+  const flaggedQuestions = questions.filter((q) => q.flagged).length;
+
+  const rows: { icon: IconType; title: string; meta: string; href: Href; show: boolean }[] = [
+    {
+      icon: FileText,
+      title: "Reviewer",
+      meta: reviewer ? `${plural(reviewer.key_terms_json.length, "key term")}${reviewer.edited ? " · edited" : ""}` : sources.length ? "Your source text" : "Empty",
+      href: { pathname: "/lesson/[id]/reviewer", params: { id: lesson.id } },
+      show: Boolean(reviewer) || sources.length > 0,
+    },
+    {
+      icon: Layers,
+      title: "Flashcards",
+      meta: `${plural(cards.length, "card")}${flaggedCards ? ` · ${flaggedCards} flagged` : ""}`,
+      href: { pathname: "/lesson/[id]/cards", params: { id: lesson.id } },
+      show: true,
+    },
+    {
+      icon: ListChecks,
+      title: "Questions",
+      meta: `${plural(questions.length, "question")}${flaggedQuestions ? ` · ${flaggedQuestions} flagged` : ""}`,
+      href: { pathname: "/lesson/[id]/questions", params: { id: lesson.id } },
+      show: questions.length > 0,
+    },
+  ];
+
+  return (
+    <Screen
+      header={
+        <ScreenHeader
+          eyebrow={subject?.title}
+          backLabel={subject ? `Back to ${subject.title}` : "Back"}
+          actions={
+            <>
+              <IconButton icon={Pencil} label="Rename lesson" onPress={() => setRenaming(true)} />
+              <IconButton icon={Trash2} label="Delete lesson" tone="muted" onPress={() => setConfirmDelete(true)} />
+            </>
+          }
+        />
+      }
+    >
+      <View className="gap-3 pb-6 pt-4">
+        <StatusBadge label={status.label} tone={status.tone} pulse={lesson.status === "processing"} />
+        <Text variant="display">{lesson.title}</Text>
+        {sources.length ? (
+          <Text variant="meta" tone="muted">
+            {[...new Set(sources.map((s) => s.source_type.toUpperCase()))].join(" + ")} · {words.toLocaleString("en-US")} words
+          </Text>
+        ) : null}
+      </View>
+
+      <View className="gap-6">
+        <GenerationPanel lesson={lesson} hasSource={sources.length > 0} />
+
+        {sources.length === 0 && cards.length === 0 ? (
+          <EmptyState
+            title="Nothing to study yet"
+            body="Add a file to this subject to make a reviewer, or write flashcards yourself."
+            action={
+              subject ? (
+                <Button label="Add from file" icon={FileUp} onPress={() => router.push({ pathname: "/subject/[id]/upload", params: { id: subject.id } })} />
+              ) : undefined
+            }
+          />
+        ) : null}
+
+        <View className="gap-3">
+          {rows
+            .filter((r) => r.show)
+            .map((r) => (
+              <PressableCard key={r.title} accessibilityLabel={`${r.title}, ${r.meta}`} onPress={() => router.push(r.href)} className="min-h-[72px] flex-row items-center gap-4 px-4 py-4">
+                <r.icon size={22} color={colors.accent} strokeWidth={1.5} />
+                <View className="flex-1 gap-0.5">
+                  <Text variant="heading" className="font-serif-medium text-[20px]">
+                    {r.title}
+                  </Text>
+                  <Text variant="caption" tone="muted">
+                    {r.meta}
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={colors.faint} />
+              </PressableCard>
+            ))}
+        </View>
+      </View>
+
+      <LessonFormSheet open={renaming} onClose={() => setRenaming(false)} subjectId={lesson.subject_id} lesson={lesson} />
+      <ConfirmSheet
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title={`Delete "${lesson.title}"?`}
+        description="Its sources, reviewer, cards, questions and their history go with it, on every device."
+        confirmLabel="Delete lesson"
+        onConfirm={async () => {
+          await deleteLesson(lesson.id);
+          router.back();
+        }}
+      />
+    </Screen>
+  );
+}

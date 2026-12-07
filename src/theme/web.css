@@ -36,3 +36,145 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Reviewer prose (sanitised AI Markdown, src/ui/Markdown.web.tsx). Serif reading text on a
+ * 640px measure; headings in the grotesk so structure reads at a glance.
+ */
+.cx-prose {
+  max-width: 640px;
+  font-family: "Newsreader_400Regular", Georgia, serif;
+  font-size: 18px;
+  line-height: 29px;
+  color: rgb(var(--c-ink));
+  overflow-wrap: break-word;
+}
+.cx-prose > :first-child {
+  margin-top: 0;
+}
+.cx-prose h1,
+.cx-prose h2,
+.cx-prose h3,
+.cx-prose h4 {
+  font-family: "SchibstedGrotesk_600SemiBold", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  margin: 1.9em 0 0.5em;
+  scroll-margin-top: 72px;
+}
+.cx-prose h1,
+.cx-prose h2 {
+  font-size: 21px;
+  line-height: 28px;
+  padding-top: 0.9em;
+  border-top: 1px solid rgb(var(--c-hairline));
+}
+.cx-prose h3,
+.cx-prose h4 {
+  font-size: 17px;
+  line-height: 24px;
+}
+.cx-prose p {
+  margin: 0 0 0.85em;
+}
+.cx-prose ul,
+.cx-prose ol {
+  margin: 0 0 1em;
+  padding-left: 1.2em;
+}
+/* react-native-web resets list styles; reviewers need their markers back. */
+.cx-prose ul {
+  list-style: disc outside;
+}
+.cx-prose ol {
+  list-style: decimal outside;
+}
+.cx-prose li {
+  display: list-item;
+}
+.cx-prose li {
+  margin: 0.3em 0;
+  padding-left: 0.2em;
+}
+.cx-prose li::marker {
+  color: rgb(var(--c-faint));
+}
+.cx-prose strong {
+  font-family: "Newsreader_500Medium", Georgia, serif;
+  font-weight: 500;
+  background: linear-gradient(transparent 62%, rgb(var(--c-accent-wash)) 62%);
+}
+.cx-prose em {
+  font-family: "Newsreader_400Regular_Italic", Georgia, serif;
+  font-style: italic;
+}
+.cx-prose code,
+.cx-prose pre {
+  font-family: "JetBrainsMono_500Medium", ui-monospace, monospace;
+  font-size: 14px;
+  background: rgb(var(--c-sunken));
+  border-radius: 4px;
+}
+.cx-prose code {
+  padding: 0.1em 0.35em;
+}
+.cx-prose pre {
+  padding: 12px 14px;
+  overflow-x: auto;
+}
+.cx-prose pre code {
+  padding: 0;
+  background: none;
+}
+.cx-prose blockquote {
+  margin: 1em 0;
+  padding-left: 14px;
+  border-left: 2px solid rgb(var(--c-accent));
+  color: rgb(var(--c-muted));
+}
+.cx-prose hr {
+  border: 0;
+  border-top: 1px solid rgb(var(--c-hairline));
+  margin: 2em 0;
+}
+.cx-prose a {
+  color: rgb(var(--c-accent));
+  text-underline-offset: 3px;
+}
+.cx-prose table {
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 22px;
+  display: block;
+  overflow-x: auto;
+}
+.cx-prose th,
+.cx-prose td {
+  border-bottom: 1px solid rgb(var(--c-hairline));
+  padding: 6px 10px 6px 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+/* Flashcard flip: a real 3D turn on the compositor (transform + opacity only). */
+.cx-flip {
+  perspective: 1400px;
+}
+.cx-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.cx-flip-inner[data-flipped="true"] {
+  transform: rotateY(180deg);
+}
+.cx-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.cx-flip-back {
+  transform: rotateY(180deg);
+}

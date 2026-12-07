@@ -1,4 +1,4 @@
-# Cortexa setup (Phase 1)
+# Cortexa setup (Phases 1–2)
 
 Everything below is free and needs no credit card. The app already runs **without** any of it:
 with no Supabase keys it works fully on-device ("On this device" badge).
@@ -14,7 +14,7 @@ npm run check        # typecheck + lint + tests
 ## 2. Supabase (database + auth)
 
 1. Create a free project at supabase.com (no card). Region: Singapore is closest to Manila.
-2. **SQL Editor** → run the three files in `supabase/migrations/` **in filename order**.
+2. **SQL Editor** → run the four files in `supabase/migrations/` **in filename order**.
    (Or, with the Supabase CLI: `supabase link` then `supabase db push`.)
 3. **Authentication → Sign In / Providers → Email**: keep Email enabled, turn on "Confirm email".
 4. **Authentication → Emails → Templates → Magic Link** (also used for OTP): make sure the body
@@ -47,10 +47,64 @@ npm run check        # typecheck + lint + tests
 
 Run each once from the Actions tab ("Run workflow") to confirm.
 
-## 5. Test on a real iPhone
+## 5. AI relay (Phase 2)
+
+The phone never holds provider keys. Two relays run the same handler (`src/llm/relay/handler.ts`);
+the app tries the primary, then the backup. Both read and write the same usage tables, so the
+free budgets are shared.
+
+**Free API keys (none needs a card):**
+
+| Secret | Where | Notes |
+| :--- | :--- | :--- |
+| `GEMINI_API_KEY` | aistudio.google.com → Get API key | first in the chain; free tier may use content to improve Google products (disclosed in the upload screen) |
+| `GROQ_API_KEY` | console.groq.com → API Keys | |
+| `OPENROUTER_API_KEY` | openrouter.ai → Keys | `:free` models, 50 requests/day |
+| `CF_ACCOUNT_ID`, `CF_AI_TOKEN` | Cloudflare dashboard → Workers AI → Use REST API | token with *Workers AI: Read* + *Edit* |
+| (`CEREBRAS_API_KEY`) | not used | Cerebras has no renewing free tier and its trial needs a card; disabled in `src/llm/providers.config.ts` |
+
+Missing keys are fine: that provider is skipped. Models, order and budgets live in
+`src/llm/providers.config.ts`; override without a code change with `PROVIDER_ORDER`,
+`PROVIDER_<ID>_MODEL` or `PROVIDER_<ID>_ENABLED` secrets.
+
+**Primary: Supabase Edge Function**
+
+```bash
+npx supabase login && npx supabase link --project-ref <ref>
+npx supabase secrets set GEMINI_API_KEY=... GROQ_API_KEY=... OPENROUTER_API_KEY=... \
+  CF_ACCOUNT_ID=... CF_AI_TOKEN=... ALLOWED_ORIGINS=https://cortexa.pages.dev,https://<you>.github.io,http://localhost:8081
+npm run relay:deploy:supabase      # deploys with --no-verify-jwt; the handler checks the session itself
+```
+
+URL: `https://<ref>.supabase.co/functions/v1/ai-relay` (`SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions automatically).
+
+**Backup: Cloudflare Worker (Workers Free plan)**
+
+```bash
+npx wrangler login
+# set ALLOWED_ORIGINS in workers/ai-relay/wrangler.toml, then:
+for s in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY GEMINI_API_KEY GROQ_API_KEY OPENROUTER_API_KEY CF_ACCOUNT_ID CF_AI_TOKEN; do
+  npx wrangler secret put $s --config workers/ai-relay/wrangler.toml; done
+npm run relay:deploy:worker
+```
+
+**Point the app at them:** in `.env` (and the GitHub repo variables for deploys) set
+`EXPO_PUBLIC_RELAY_PRIMARY_URL` (Supabase function URL) and `EXPO_PUBLIC_RELAY_BACKUP_URL` (the
+`*.workers.dev` URL). Check either relay with `curl <url>`: it answers `{"ok":true,"providers":[…]}`.
+
+Limits per student (shared quota): 3 uploads and 30 AI actions per UTC day (`src/config/relay.ts`).
+When every provider is out for the day, lessons show "Your reviewer will be ready tomorrow
+morning" and generate automatically after 8:00 AM Manila the next time the app is open.
+
+## 6. Test on a real iPhone
 
 1. Open the Cloudflare Pages URL in **Safari** → Share → **Add to Home Screen**.
 2. Open from the Home Screen: no browser bars, status bar matches the theme.
 3. Sign in with the email code; if it doesn't arrive, use "Use password instead".
 4. Turn on Airplane Mode, reopen the app: your subjects load, edits queue ("Offline" badge),
    then sync when you reconnect.
+5. Subject → **Add from file**: try a PDF from Files, a .docx, a .pptx and a camera photo of notes.
+   The first photo downloads the text reader once (about 6 MB); later scans work offline.
+6. With the relays set up and signed in: keep the app open on the lesson screen until the
+   reviewer, cards and questions appear (usually under a minute).

@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Pencil, Plus, Trash2 } from "@/ui/icons";
+import { FileUp, Pencil, Plus, Trash2 } from "@/ui/icons";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -66,15 +66,29 @@ export default function SubjectScreen() {
 
           <View className="flex-row items-center justify-between border-b border-hairline pb-3">
             <Text variant="heading">Lessons</Text>
-            <Button label="Add lesson" icon={Plus} variant="ghost" onPress={() => setAdding(true)} className="-mr-3" />
+            <View className="-mr-3 flex-row">
+              <Button label="Blank" icon={Plus} variant="ghost" onPress={() => setAdding(true)} accessibilityLabel="Add a blank lesson" />
+              <Button
+                label="Add from file"
+                icon={FileUp}
+                variant="ghost"
+                onPress={() => router.push({ pathname: "/subject/[id]/upload", params: { id: subject.id } })}
+              />
+            </View>
           </View>
 
           {lessons?.length === 0 ? (
             <View className="pt-5">
               <EmptyState
                 title="No lessons yet"
-                body="Add one lesson per lecture or chapter. You'll attach your PDF, DOCX or slides to it."
-                action={<Button label="Add lesson" icon={Plus} onPress={() => setAdding(true)} />}
+                body="Add a PDF, Word file, slides or a photo of your notes. Cortexa reads it on your phone and turns it into a lesson."
+                action={
+                  <Button
+                    label="Add from file"
+                    icon={FileUp}
+                    onPress={() => router.push({ pathname: "/subject/[id]/upload", params: { id: subject.id } })}
+                  />
+                }
               />
             </View>
           ) : (
