@@ -114,3 +114,26 @@ export function hexToChannels(hex: string): string {
   const n = parseInt(v, 16);
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 }
+
+/**
+ * Sequential ramp for mastery / accuracy (heatmap cells, meters): one hue (the accent blue),
+ * light→dark, re-anchored for dark mode. Checked with the dataviz validator: lightness is
+ * monotone, single hue; every cell label meets WCAG 4.5:1 with its `ink`. Bins are fixed so a
+ * colour always means the same accuracy band; cells always show their % as text too.
+ */
+export const masteryRamp = {
+  bins: [0.4, 0.6, 0.75, 0.9] as const, // <40 · 40–60 · 60–75 · 75–90 · ≥90
+  light: {
+    fill: ["#E6EBFB", "#BCCAF4", "#9AAEEC", "#3F60D9", "#1F45D6"],
+    ink: ["#16181D", "#16181D", "#16181D", "#FFFFFF", "#FFFFFF"],
+  },
+  dark: {
+    fill: ["#1E2647", "#2A3D82", "#3D5BC0", "#8AA4FF", "#BFCDFF"],
+    ink: ["#ECEAE4", "#ECEAE4", "#ECEAE4", "#111316", "#111316"],
+  },
+} as const;
+
+export function masteryBin(value: number): 0 | 1 | 2 | 3 | 4 {
+  const i = masteryRamp.bins.findIndex((b) => value < b);
+  return (i === -1 ? 4 : i) as 0 | 1 | 2 | 3 | 4;
+}

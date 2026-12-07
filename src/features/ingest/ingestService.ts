@@ -1,3 +1,4 @@
+import { BASIC_MESSAGE, buildBasicContent } from "@/features/generation/basicMode";
 import { LIMITS } from "@/config/app";
 import { db } from "@/data/local/db";
 import { patchRow, putRows } from "@/data/local/mutations";
@@ -7,6 +8,12 @@ import { getCurrentUserId } from "@/data/session";
 import { LOCAL_USER_ID, type Lesson, type Source, type SourceChunk } from "@/data/types";
 import { chunkBlocks, splitIntoParts, type SourcePart } from "@/ingest/chunk";
 import { extractFile, type ExtractProgress, type PickedFile } from "@/ingest/extract";
+import { setVisionReader } from "@/ingest/ocr";
+import { VISION_OCR } from "@/config/ai";
+
+import { telemetry } from "../shell/telemetry";
+
+import { visionReader } from "./visionOcr";
 import { sha256Hex } from "@/ingest/hash";
 import type { SourceKind } from "@/ingest/types";
 import { newId } from "@/lib/id";
@@ -33,8 +40,15 @@ export type PreparedFile = {
 export const titleFromFileName = (name: string) =>
   cleanTitle(name.replace(/\.[a-z0-9]+$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " "), LIMITS.lessonTitleMax) || "Untitled lesson";
 
-export async function prepareFile(file: PickedFile, onProgress: (p: ExtractProgress) => void): Promise<PreparedFile> {
-  const extracted = await extractFile(file, onProgress);
+/** `visionOcr`: read photos and scanned pages with Gemini first (Tesseract stays the fallback). */
+export async function prepareFile(file: PickedFile, onProgress: (p: ExtractProgress) => void, opts: { visionOcr?: boolean } = {}): Promise<PreparedFile> {
+  setVisionReader(opts.visionOcr ? visionReader : null, VISION_OCR.maxPagesPerFile);
+  let extracted;
+  try {
+    extracted = await extractFile(file, onProgress);
+  } finally {
+    setVisionReader(null);
+  }
   onProgress({ label: "Organising by headings", fraction: 1 });
   const [hash, chunks] = await Promise.all([sha256Hex(extracted.bytes), Promise.resolve(chunkBlocks(extracted.blocks))]);
   const parts = splitIntoParts(chunks, extracted.pageCount);
@@ -91,7 +105,7 @@ export async function saveAsLessons(
       subject_id: subjectId,
       title: cleanTitle(many ? `${title} (part ${i + 1} of ${file.parts.length})` : title, LIMITS.lessonTitleMax),
       status: opts.status,
-      error_message: opts.status === "basic" ? "Basic mode: sign in to generate a reviewer, cards and questions with AI." : null,
+      error_message: opts.status === "basic" ? BASIC_MESSAGE.noAi : null,
       generation_mode: opts.status === "basic" ? "no_ai" : null,
       created_at: at,
       updated_at: at,
@@ -126,7 +140,9 @@ export async function saveAsLessons(
       if (path) await patchRow<Source>("sources", source.id, { storage_path: path });
     }
     ids.push(lesson.id);
+    if (opts.status === "basic") await buildBasicContent(lesson.id); // no-AI mode, on the phone
   }
   await patchRow("subjects", subjectId, {});
+  void telemetry.track("lesson_added", { kind: file.kind, parts: file.parts.length, mode: opts.status === "basic" ? "basic" : "ai", ocr: file.usedOcr });
   return ids;
 }

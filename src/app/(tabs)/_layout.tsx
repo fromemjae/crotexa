@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { BookOpen, Library, Settings2 } from "@/ui/icons";
+import { BookOpen, ChartColumn, Library, Settings2 } from "@/ui/icons";
 import { Platform } from "react-native";
 
 import { fontFamilies } from "@/theme/tokens";
@@ -31,6 +31,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="subjects"
         options={{ title: "Subjects", tabBarIcon: ({ color, size }) => <Library color={color} size={size - 2} strokeWidth={1.75} /> }}
+      />
+      <Tabs.Screen
+        name="progress"
+        options={{ title: "Progress", tabBarIcon: ({ color, size }) => <ChartColumn color={color} size={size - 2} strokeWidth={1.75} /> }}
       />
       <Tabs.Screen
         name="settings"

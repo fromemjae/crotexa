@@ -43,6 +43,6 @@ export async function wipeLocalData(database: CortexaDB = db): Promise<void> {
   await database.transaction("rw", database.tables, async () => {
     for (const name of USER_TABLES) await database.table(name).clear();
     await database.outbox.clear();
-    await database.meta.filter((m) => m.key.startsWith("sync.") || m.key.startsWith("seed.")).delete();
+    await database.meta.filter((m) => m.key.startsWith("sync.") || m.key.startsWith("seed.") || m.key.startsWith("byok.")).delete();
   });
 }

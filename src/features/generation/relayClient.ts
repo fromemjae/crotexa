@@ -9,7 +9,7 @@ import { isOnline } from "@/lib/platform/network";
  * switches to the Cloudflare Worker relay URL"). Fails over on network errors, timeouts and
  * non-relay responses (404, gateway errors); a relay's own answer (quota, busy) is final.
  */
-export type RelayFailure = RelayErrorCode | "not_configured" | "signed_out" | "offline" | "network";
+export type RelayFailure = RelayErrorCode | "not_configured" | "signed_out" | "offline" | "network" | "byok_invalid";
 
 export class RelayCallError extends Error {
   constructor(
@@ -85,6 +85,10 @@ export function relayErrorMessage(e: unknown): string {
       return "Couldn't reach the AI service. Try again in a moment.";
     case "all_providers_busy":
       return "Free AI is busy right now. Try again later, or edit the item yourself.";
+    case "rate_limited":
+      return "Too many AI requests in a row. Wait a minute and try again.";
+    case "byok_invalid":
+      return "Your Gemini key was refused. Check or remove it in Settings.";
     case "user_quota":
       return `${e.message} It resets at 8:00 AM.`;
     default:

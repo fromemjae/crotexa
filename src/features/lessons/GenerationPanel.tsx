@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import type { Lesson } from "@/data/types";
@@ -21,6 +22,7 @@ export function GenerationPanel({ lesson, hasSource }: { lesson: Lesson; hasSour
   const progress = generationProgress.use()[lesson.id];
   const ai = useAiAvailability();
   const { colors } = useTheme();
+  const router = useRouter();
   const canGenerate = hasSource && (ai === "ready" || ai === "offline");
 
   if (lesson.status === "processing" || progress) {
@@ -60,8 +62,12 @@ export function GenerationPanel({ lesson, hasSource }: { lesson: Lesson; hasSour
         icon={TriangleAlert}
         tone="warning"
         title="Basic mode"
-        body={lesson.error_message ?? "AI is busy. You can upgrade this lesson later."}
-        action={canGenerate ? { label: "Upgrade with AI", onPress: () => void enqueueGeneration(lesson.id) } : undefined}
+        body={lesson.error_message ?? "Made on your phone without AI. You can upgrade this lesson later."}
+        action={
+          canGenerate
+            ? { label: "Upgrade with AI", onPress: () => void enqueueGeneration(lesson.id) }
+            : { label: "Add my own free key", onPress: () => router.push("/settings") }
+        }
       />
     );
   return null;

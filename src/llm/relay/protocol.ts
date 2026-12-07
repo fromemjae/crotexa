@@ -46,10 +46,17 @@ export const RelayRequestSchema = z.discriminatedUnion("step", [
     subtopic: z.string().max(80).nullable(),
     settings: Settings,
   }),
+  z.object({
+    step: z.literal("ocr"),
+    image: z.object({
+      mime_type: z.enum(["image/jpeg", "image/png", "image/webp"]),
+      data: z.string().min(100).max(RELAY.maxImageBase64Chars).regex(/^[A-Za-z0-9+/]+=*$/, "base64"),
+    }),
+  }),
 ]);
 export type RelayRequest = z.infer<typeof RelayRequestSchema>;
 
 /** Error codes the app turns into plain-language states (plan §4 Fallback Matrix). */
-export type RelayErrorCode = "bad_request" | "unauthorized" | "forbidden_origin" | "user_quota" | "all_providers_busy" | "generation_failed" | "server_error";
+export type RelayErrorCode = "bad_request" | "unauthorized" | "forbidden_origin" | "user_quota" | "rate_limited" | "all_providers_busy" | "generation_failed" | "server_error";
 
 export type RelayError = { error: RelayErrorCode; message: string; run_after?: string };

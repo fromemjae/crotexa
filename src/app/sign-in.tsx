@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { APP, LIMITS } from "@/config/app";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { sendOtp, signInWithPassword, signUpWithPassword, verifyOtp } from "@/features/auth/authService";
+import { TurnstileWidget, useTurnstile } from "@/features/auth/Turnstile";
 import { Button } from "@/ui/Button";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
@@ -28,6 +29,7 @@ export default function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const captcha = useTurnstile();
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -38,12 +40,14 @@ export default function SignInScreen() {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setBusy(false);
+      captcha.reset(); // Turnstile tokens are single-use
     }
   };
 
   const requestCode = () =>
     run(async () => {
-      await sendOtp(email);
+      if (!captcha.ready) throw new Error("Finish the security check first.");
+      await sendOtp(email, captcha.token);
       setStep("code");
       setNotice(`We sent a ${LIMITS.otpLength}-digit code to ${email.trim()}.`);
     });
@@ -53,13 +57,15 @@ export default function SignInScreen() {
   const submitPassword = () =>
     run(async () => {
       if (creating) {
-        const session = await signUpWithPassword(email, password);
+        if (!captcha.ready) throw new Error("Finish the security check first.");
+        const session = await signUpWithPassword(email, password, captcha.token);
         if (!session) {
           setStep("code");
           setNotice("Check your email for a code to confirm your account.");
         }
       } else {
-        await signInWithPassword(email, password);
+        if (!captcha.ready) throw new Error("Finish the security check first.");
+        await signInWithPassword(email, password, captcha.token);
       }
     });
 
@@ -93,6 +99,13 @@ export default function SignInScreen() {
               onSubmitEditing={step === "email" ? requestCode : undefined}
               error={step === "email" ? error : null}
             />
+          ) : null}
+
+          <TurnstileWidget t={captcha} />
+          {captcha.failed ? (
+            <Text variant="caption" tone="danger">
+              The security check couldn&rsquo;t load. Check your connection and reopen this page.
+            </Text>
           ) : null}
 
           {step === "email" ? (

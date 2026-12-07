@@ -7,6 +7,7 @@ import { subjectColorName } from "@/config/subjectColors";
 import { deleteSubject } from "@/data/repos/subjects";
 import { LessonFormSheet } from "@/features/lessons/LessonFormSheet";
 import { LessonRow } from "@/features/lessons/LessonRow";
+import { SubjectStudyPanel } from "@/features/progress/SubjectStudyPanel";
 import { SubjectFormSheet } from "@/features/subjects/SubjectFormSheet";
 import { useLessons, useSubject } from "@/features/subjects/useSubjects";
 import { Button } from "@/ui/Button";
@@ -63,6 +64,8 @@ export default function SubjectScreen() {
             </View>
             <Text variant="display">{subject.title}</Text>
           </View>
+
+          <SubjectStudyPanel subjectId={subject.id} />
 
           <View className="flex-row items-center justify-between border-b border-hairline pb-3">
             <Text variant="heading">Lessons</Text>

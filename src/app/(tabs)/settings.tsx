@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useRouter } from "expo-router";
-import { LogIn, LogOut, RefreshCw } from "@/ui/icons";
-import { useState, type ReactNode } from "react";
+import { ChartColumn, LogIn, LogOut, RefreshCw } from "@/ui/icons";
+import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { APP } from "@/config/app";
@@ -9,8 +9,11 @@ import { isBackendConfigured } from "@/config/env";
 import { db, getMeta } from "@/data/local/db";
 import { syncNow } from "@/data/sync/syncController";
 import { syncStatus } from "@/data/sync/syncStatus";
+import { useIsAdmin } from "@/features/admin/useAdmin";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { ByokSection } from "@/features/byok/ByokSection";
 import { SyncBadge } from "@/features/shell/SyncBadge";
+import { loadTelemetrySetting, setTelemetrySetting } from "@/features/shell/telemetry";
 import { relativeTime } from "@/lib/time";
 import { useTheme, type ThemePreference } from "@/theme/ThemeProvider";
 import { Button } from "@/ui/Button";
@@ -19,6 +22,7 @@ import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { Screen } from "@/ui/Screen";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Text } from "@/ui/Text";
+import { Toggle } from "@/ui/Toggle";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -42,6 +46,25 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
+function TelemetryToggle() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void loadTelemetrySetting().then(setOn);
+  }, []);
+  if (on === null) return null;
+  return (
+    <Toggle
+      label="Send crash reports and usage counts"
+      hint="Helps fix bugs. Never includes your files, notes, answers or email: only error messages and counts like “quiz finished”."
+      value={on}
+      onChange={(v) => {
+        setOn(v);
+        void setTelemetrySetting(v);
+      }}
+    />
+  );
+}
+
 const PERSIST_LABEL: Record<string, string> = {
   persisted: "Protected",
   "best-effort": "Best effort",
@@ -54,6 +77,7 @@ export default function SettingsScreen() {
   const { lastSyncedAt, pending } = syncStatus.use();
   const router = useRouter();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const isAdmin = useIsAdmin();
   const [syncing, setSyncing] = useState(false);
   const persistence = useLiveQuery(() => getMeta<string>("device.storagePersistence", "unsupported"), []);
   const counts = useLiveQuery(async () => ({ subjects: await db.subjects.count(), cards: await db.flashcards.count() }), []);
@@ -80,6 +104,10 @@ export default function SettingsScreen() {
             {isBackendConfigured ? <Button label="Sign in to sync" icon={LogIn} onPress={() => router.push("/sign-in")} /> : null}
           </>
         )}
+      </Section>
+
+      <Section title="Your own free AI key">
+        <ByokSection />
       </Section>
 
       <Section title="Appearance">
@@ -117,6 +145,16 @@ export default function SettingsScreen() {
           />
         ) : null}
       </Section>
+
+      <Section title="Privacy">
+        <TelemetryToggle />
+      </Section>
+
+      {isAdmin ? (
+        <Section title="Admin">
+          <Button label="Free-tier usage" icon={ChartColumn} variant="secondary" onPress={() => router.push("/admin")} />
+        </Section>
+      ) : null}
 
       <Section title="About">
         <Row label="Version" value={APP.version} />

@@ -10,13 +10,17 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
 import { startGenerationRunner } from "@/features/generation/generate";
+import { installTelemetry, telemetry } from "@/features/shell/telemetry";
 import { requestPersistentStorage } from "@/lib/platform/storagePersist";
 import { registerServiceWorker } from "@/lib/platform/serviceWorker";
 import { setMeta } from "@/data/local/db";
 import { appFonts } from "@/theme/fonts";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
+import { Button } from "@/ui/Button";
+import { Text } from "@/ui/Text";
 
 registerServiceWorker();
+installTelemetry();
 
 function Splash() {
   const { colors } = useTheme();
@@ -31,8 +35,12 @@ function RootNavigator() {
   const { state } = useAuth();
   const { scheme } = useTheme();
   const inApp = state === "signed-in" || state === "local";
-  // Resume reviewer generation left queued by a closed tab or a busy day (plan §6).
-  useEffect(() => (state === "signed-in" ? startGenerationRunner() : undefined), [state]);
+  // Resume reviewer generation left queued by a closed tab or a busy day (plan §6). Local mode
+  // runs it too: a student's own Gemini key works without an account.
+  useEffect(() => (inApp ? startGenerationRunner() : undefined), [inApp]);
+  useEffect(() => {
+    if (state === "signed-in") void telemetry.flush(); // reports queued while signed out
+  }, [state]);
   if (state === "loading") return <Splash />;
   return (
     <>
@@ -46,6 +54,11 @@ function RootNavigator() {
           <Stack.Screen name="lesson/[id]/reviewer" />
           <Stack.Screen name="lesson/[id]/cards" />
           <Stack.Screen name="lesson/[id]/questions" />
+          <Stack.Screen name="lesson/[id]/source" />
+          <Stack.Screen name="review" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
+          <Stack.Screen name="quiz" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
+          <Stack.Screen name="attempt/[id]" />
+          <Stack.Screen name="admin" />
         </Stack.Protected>
         {/* Reachable signed out, and from local mode ("Sign in to sync"). */}
         <Stack.Protected guard={state !== "signed-in"}>
@@ -53,6 +66,25 @@ function RootNavigator() {
         </Stack.Protected>
       </Stack>
     </>
+  );
+}
+
+/** Last-resort screen for a render crash: reports it (scrubbed) and offers a reload. */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  useEffect(() => {
+    void telemetry.captureError(error, { source: "render" });
+  }, [error]);
+  return (
+    <View className="flex-1 items-center justify-center gap-4 bg-paper p-8" role="alert">
+      <Text variant="title" className="text-center">
+        Something went wrong on this screen.
+      </Text>
+      <Text variant="body" tone="muted" className="max-w-measure text-center">
+        Your study data is safe on this phone. Try again, or go back to Today.
+      </Text>
+      <Button label="Try again" onPress={() => void retry()} />
+      <Button label="Go to Today" variant="ghost" onPress={() => (typeof window !== "undefined" ? window.location.assign("/") : undefined)} />
+    </View>
   );
 }
 

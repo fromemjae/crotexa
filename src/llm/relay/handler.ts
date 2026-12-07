@@ -1,7 +1,8 @@
 import { RELAY } from "../../config/relay.ts";
 import { buildProviders } from "../adapters.ts";
-import { runCall1, runCall2, runRegenerate, type PipelineDeps } from "../pipeline.ts";
+import type { PipelineDeps } from "../pipeline.ts";
 import { resolveProviderConfigs } from "../providers.config.ts";
+import { runStep } from "../steps.ts";
 import { MemoryUsageStore } from "../usage.ts";
 import { RelayRequestSchema, type RelayRequest, type RelayError, type RelayErrorCode } from "./protocol.ts";
 import { ResilientUsageStore, SupabaseUsageStore, supabaseAdmin, type Admin } from "./supabaseAdmin.ts";
@@ -32,10 +33,20 @@ function corsHeaders(origin: string | null, env: RelayEnv): Record<string, strin
   };
 }
 
+/** The caller's IP as the host reports it (Cloudflare, then Supabase's proxy). */
+function clientIp(req: Request): string | null {
+  return req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip") ?? null;
+}
+
+async function sha256(s: string): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+
 const json = (body: unknown, status: number, headers: Record<string, string>) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 
-const STEP_COLUMN = { call1: "call1_reviewer", call2: "call2_items", regenerate_item: "regenerate_item" } as const;
+const STEP_COLUMN = { call1: "call1_reviewer", call2: "call2_items", regenerate_item: "regenerate_item", ocr: "ocr" } as const;
 
 export async function handleRelay(req: Request, env: RelayEnv, deps: RelayDeps = {}): Promise<Response> {
   const now = deps.now ?? Date.now;
@@ -53,8 +64,23 @@ export async function handleRelay(req: Request, env: RelayEnv, deps: RelayDeps =
   if (req.method !== "POST") return fail(405, "bad_request", "Use POST");
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return fail(500, "server_error", "Relay is missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY");
 
-  // --- Login (plan §13: require login before any AI call) ---
   const admin = deps.admin ?? supabaseAdmin(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, deps.fetch ?? fetch);
+  const { windowSeconds, perUser, perIp } = RELAY.rateLimit;
+  const limited = async (bucket: string, max: number) => {
+    try {
+      return (await admin.rpc<boolean>("relay_rate_limit", { p_bucket: bucket, p_window_seconds: windowSeconds, p_max: max })) === false;
+    } catch (e) {
+      log("rate_limit_unavailable", String(e)); // fail open: daily quotas and provider budgets still apply
+      return false;
+    }
+  };
+  const tooFast = () => fail(429, "rate_limited", "Too many requests. Wait a minute and try again.", { run_after: new Date(now() + windowSeconds * 1000).toISOString() });
+
+  // --- Burst limit per IP (plan §13), checked before any other work. The IP is hashed. ---
+  const ip = clientIp(req);
+  if (ip && (await limited(`ip:${await sha256(ip)}`, perIp))) return tooFast();
+
+  // --- Login (plan §13: require login before any AI call) ---
   const token = /^Bearer\s+(.+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];
   if (!token) return fail(401, "unauthorized", "Sign in to use AI");
   let userId: string | null;
@@ -65,6 +91,7 @@ export async function handleRelay(req: Request, env: RelayEnv, deps: RelayDeps =
     return fail(503, "server_error", "Sign-in service unavailable");
   }
   if (!userId) return fail(401, "unauthorized", "Your session expired. Sign in again.");
+  if (await limited(`user:${userId}`, perUser)) return tooFast();
 
   // --- Body ---
   const raw = await req.text();
@@ -99,30 +126,15 @@ export async function handleRelay(req: Request, env: RelayEnv, deps: RelayDeps =
     router: { usage, now, timeoutMs: RELAY.providerTimeoutMs, cooldownMs: RELAY.cooldownBaseMs, maxCooldownMs: RELAY.cooldownMaxMs },
   };
   const started = new Date(now()).toISOString();
-  const jobLog = (row: Record<string, unknown>) =>
-    admin
-      .insert("generation_jobs", { user_id: userId, lesson_id: body.lesson_id, step: STEP_COLUMN[body.step], started_at: started, finished_at: new Date(now()).toISOString(), ...row })
+  const lessonId = "lesson_id" in body ? body.lesson_id : null;
+  const jobLog = async (row: Record<string, unknown>) => {
+    if (!lessonId) return; // OCR runs before a lesson exists; provider_usage still counts it
+    await admin
+      .insert("generation_jobs", { user_id: userId, lesson_id: lessonId, step: STEP_COLUMN[body.step], started_at: started, finished_at: new Date(now()).toISOString(), ...row })
       .catch((e) => log("job_log_failed", String(e))); // e.g. the lesson hasn't synced yet
+  };
 
-  let result:
-    | { ok: true; payload: unknown; usage: { provider: string; model: string; inputTokens: number; outputTokens: number }[]; attempts: number }
-    | { ok: false; reason: "exhausted" | "failed"; retryAt: number; attempts: number; detail: string };
-  if (body.step === "call1") {
-    const r = await runCall1(body.title, body.chunks, body.settings, pipeline);
-    result = r.ok
-      ? { ok: true, payload: r.data, usage: [{ provider: r.provider, model: r.model, inputTokens: r.inputTokens, outputTokens: r.outputTokens }], attempts: r.attempts.length }
-      : { ok: false, reason: r.reason, retryAt: r.retryAt, attempts: r.attempts.length, detail: r.attempts.map((a) => `${a.provider}:${a.outcome}`).join(",") };
-  } else if (body.step === "call2") {
-    const r = await runCall2(body.title, body.chunks, body.subtopics, body.counts, body.settings, pipeline);
-    result = r.ok
-      ? { ok: true, payload: { flashcards: r.flashcards, questions: r.questions, dropped: r.dropped }, usage: r.usage, attempts: r.attempts.length }
-      : { ok: false, reason: r.reason, retryAt: r.retryAt, attempts: r.attempts.length, detail: r.attempts.map((a) => `${a.provider}:${a.outcome}`).join(",") };
-  } else {
-    const r = await runRegenerate(body.item_type, body.chunk, body.current, body.reason, body.subtopic, body.settings, pipeline);
-    result = r.ok
-      ? { ok: true, payload: { item: r.item }, usage: [r.usage], attempts: r.attempts.length }
-      : { ok: false, reason: r.reason, retryAt: r.retryAt, attempts: r.attempts.length, detail: r.attempts.map((a) => `${a.provider}:${a.outcome}`).join(",") };
-  }
+  const result = await runStep(body, pipeline);
 
   if (!result.ok) {
     await adjust(-1).catch(() => undefined); // don't charge the student for our outage

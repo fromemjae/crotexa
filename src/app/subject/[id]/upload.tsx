@@ -9,6 +9,7 @@ import { getMeta, setMeta } from "@/data/local/db";
 import type { Lesson } from "@/data/types";
 import { SETTINGS_KEY } from "@/features/generation/jobs";
 import { enqueueGeneration } from "@/features/generation/generate";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { useAiAvailability } from "@/features/generation/useAiAvailability";
 import { findDuplicateLesson, prepareFile, saveAsLessons, titleFromFileName, type PreparedFile } from "@/features/ingest/ingestService";
 import { useSubject } from "@/features/subjects/useSubjects";
@@ -45,11 +46,15 @@ export default function UploadScreen() {
   const router = useRouter();
   const subject = useSubject(id);
   const ai = useAiAvailability();
+  const signedIn = useAuth().state === "signed-in";
   const { colors } = useTheme();
   const [phase, setPhase] = useState<Phase>({ name: "pick" });
   const [title, setTitle] = useState("");
   const [settings, setSettings] = useState<GenerationSettings>(DEFAULT_GENERATION);
   const [keepOriginal, setKeepOriginal] = useState(false);
+  const [useAiChoice, setUseAiChoice] = useState(true);
+  const [visionOcr, setVisionOcr] = useState(true);
+  const aiOn = ai === "ready" || ai === "offline";
   const [saving, setSaving] = useState(false);
   const cancelled = useRef(false);
 
@@ -70,6 +75,7 @@ export default function UploadScreen() {
       const file = await prepareFile(
         { name: asset.name, type: asset.mimeType ?? blob?.type ?? "", size: asset.size ?? blob?.size ?? 0, arrayBuffer: () => blob!.arrayBuffer(), blob },
         (p) => !cancelled.current && setPhase({ name: "reading", label: p.label, fraction: p.fraction, fileName: asset.name }),
+        { visionOcr: ai === "ready" && visionOcr },
       );
       if (cancelled.current) return;
       setTitle(titleFromFileName(asset.name));
@@ -83,9 +89,9 @@ export default function UploadScreen() {
   const save = async (file: PreparedFile) => {
     if (!id) return;
     setSaving(true);
-    const useAi = ai === "ready" || ai === "offline";
+    const useAi = aiOn && useAiChoice;
     await setMeta(SETTINGS_KEY, settings);
-    const ids = await saveAsLessons(id, file, title.trim() || titleFromFileName(file.name), { status: useAi ? "queued" : "basic", keepOriginal });
+    const ids = await saveAsLessons(id, file, title.trim() || titleFromFileName(file.name), { status: useAi ? "queued" : "basic", keepOriginal: signedIn && keepOriginal });
     if (useAi) for (const lessonId of ids) await enqueueGeneration(lessonId, settings);
     router.replace({ pathname: "/lesson/[id]", params: { id: ids[0]! } });
   };
@@ -111,6 +117,16 @@ export default function UploadScreen() {
             PDF, Word (.docx), PowerPoint (.pptx), text, or a photo of your notes. Up to 30 MB.
           </Text>
         </PressableCard>
+      ) : null}
+      {phase.name === "pick" && ai === "ready" ? (
+        <View className="mt-5">
+          <Toggle
+            label="Read photos and scans with AI"
+            hint="Sharper for handwriting. Off: read only on this phone (slower, less accurate). Pages are sent to Google's free Gemini."
+            value={visionOcr}
+            onChange={setVisionOcr}
+          />
+        </View>
       ) : null}
 
       {phase.name === "reading" ? (
@@ -166,7 +182,16 @@ export default function UploadScreen() {
             />
           ) : null}
 
-          {ai === "ready" || ai === "offline" ? (
+          {aiOn ? (
+            <Toggle
+              label="Make it with AI"
+              hint="Off: Basic mode. Cortexa makes a simple reviewer, cards and fill-in-the-blank questions on this phone, without AI."
+              value={useAiChoice}
+              onChange={setUseAiChoice}
+            />
+          ) : null}
+
+          {aiOn && useAiChoice ? (
             <View className="gap-5 border-t border-hairline pt-5">
               <Text variant="heading">What to make</Text>
               <SegmentedControl
@@ -191,12 +216,14 @@ export default function UploadScreen() {
               />
               <Stepper label="Flashcards" value={settings.flashcards} min={5} max={GENERATION_LIMITS.flashcardsMax} step={5} onChange={(v) => set("flashcards", v)} />
               <Stepper label="Questions" value={settings.questions} min={5} max={GENERATION_LIMITS.questionsMax} step={5} onChange={(v) => set("questions", v)} />
-              <Toggle
-                label="Keep the original file"
-                hint="Off: only the text is kept and the file is discarded. On: a private copy is stored in your account."
-                value={keepOriginal}
-                onChange={setKeepOriginal}
-              />
+              {signedIn ? (
+                <Toggle
+                  label="Keep the original file"
+                  hint="Off: only the text is kept and the file is discarded. On: a private copy is stored in your account."
+                  value={keepOriginal}
+                  onChange={setKeepOriginal}
+                />
+              ) : null}
               <Text variant="caption" tone="muted" className="max-w-measure">
                 Your file&rsquo;s text is sent to a free AI service, which may use it to improve its products. Don&rsquo;t upload
                 personal or sensitive documents.
@@ -207,16 +234,19 @@ export default function UploadScreen() {
               icon={TriangleAlert}
               title="Basic mode"
               body={
-                ai === "not_configured"
-                  ? "AI isn't set up on this copy of Cortexa. The lesson keeps your text; you can add cards by hand."
-                  : "Sign in to make a reviewer, cards and questions with AI. Without it, the lesson keeps your text and you can add cards by hand."
+                aiOn
+                  ? "Cortexa makes a simple reviewer, cards and fill-in-the-blank questions on this phone. You can upgrade the lesson with AI later."
+                  : ai === "not_configured"
+                    ? "AI isn't set up here, so Cortexa makes a simple reviewer, cards and questions on this phone. Add your own free Gemini key in Settings to use AI."
+                    : "Without AI, Cortexa makes a simple reviewer, cards and questions on this phone. Sign in, or add your own free Gemini key in Settings, to use AI."
               }
+              action={!aiOn ? { label: "Add my own key", onPress: () => router.push("/settings") } : undefined}
             />
           )}
 
           <View className="gap-3 pb-4">
             <Button
-              label={ai === "ready" || ai === "offline" ? (phase.file.parts.length > 1 ? "Make reviewers" : "Make reviewer") : "Save lesson"}
+              label={aiOn && useAiChoice ? (phase.file.parts.length > 1 ? "Make reviewers" : "Make reviewer") : phase.file.parts.length > 1 ? "Make basic lessons" : "Make basic lesson"}
               loading={saving}
               onPress={() => void save(phase.file)}
             />

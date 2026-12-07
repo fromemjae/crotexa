@@ -39,6 +39,23 @@ export async function putRows<T extends Row>(table: SyncTableName, rows: T[], da
   notify();
 }
 
+/**
+ * Writes rows to several tables in ONE transaction (e.g. a flashcard's new schedule plus its
+ * review log), each with its outbox entry. Either everything is saved and queued, or nothing.
+ */
+export async function putBatch(entries: { table: SyncTableName; rows: Row[] }[], database: CortexaDB = defaultDb) {
+  const live = entries.filter((e) => e.rows.length);
+  if (!live.length) return;
+  const tables = [...new Set(live.map((e) => e.table))].map((t) => database.table(t));
+  await database.transaction("rw", [...tables, database.outbox], async () => {
+    for (const e of live) {
+      await tableOf(database, e.table).bulkPut(e.rows);
+      await database.outbox.bulkAdd(e.rows.map((r) => outboxEntry(e.table, "upsert", r, r.id)));
+    }
+  });
+  notify();
+}
+
 /** Patches an existing row, bumping updated_at. Returns the new row, or null if missing. */
 export async function patchRow<T extends Row>(
   table: SyncTableName,

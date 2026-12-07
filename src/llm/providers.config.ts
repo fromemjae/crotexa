@@ -36,6 +36,8 @@ export type ProviderConfig = {
 };
 
 const ALL: readonly Task[] = ["call1", "call2", "regenerate_item", "repair"];
+/** Scanned-page OCR needs a vision model; only Gemini's free tier has one (plan §3). */
+const ALL_WITH_OCR: readonly Task[] = [...ALL, "ocr"];
 
 export const PROVIDERS: readonly ProviderConfig[] = [
   {
@@ -46,7 +48,7 @@ export const PROVIDERS: readonly ProviderConfig[] = [
     supportsImages: true,
     jsonMode: true,
     enabled: true,
-    tasks: ALL,
+    tasks: ALL_WITH_OCR,
     dailyRequests: 450,
     dailyTokens: 20_000_000,
     rpm: 15,

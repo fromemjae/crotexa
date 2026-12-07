@@ -1,5 +1,5 @@
-import { Link } from "expo-router";
-import { Plus } from "@/ui/icons";
+import { Link, useRouter } from "expo-router";
+import { Play, Plus } from "@/ui/icons";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -22,6 +22,7 @@ function greeting(d = new Date()) {
 export default function TodayScreen() {
   const subjects = useSubjectSummaries();
   const due = useDueCount();
+  const router = useRouter();
   const [creating, setCreating] = useState(false);
   const recent = subjects?.slice(0, 3) ?? [];
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
@@ -55,9 +56,13 @@ export default function TodayScreen() {
               {due ?? "–"}
             </Text>
           </View>
-          <Text variant="caption" tone="muted" className="max-w-[160px] text-right">
-            {due ? "The review queue opens in the next update." : "Nothing due. Add a lesson to start a deck."}
-          </Text>
+          {due ? (
+            <Button label="Start review" icon={Play} onPress={() => router.push("/review")} />
+          ) : (
+            <Text variant="caption" tone="muted" className="max-w-[160px] text-right">
+              {due === 0 ? "All caught up. New cards arrive with each lesson." : ""}
+            </Text>
+          )}
         </Card>
       </View>
 

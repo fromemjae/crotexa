@@ -14,7 +14,7 @@ npm run check        # typecheck + lint + tests
 ## 2. Supabase (database + auth)
 
 1. Create a free project at supabase.com (no card). Region: Singapore is closest to Manila.
-2. **SQL Editor** → run the four files in `supabase/migrations/` **in filename order**.
+2. **SQL Editor** → run the six files in `supabase/migrations/` **in filename order**. Already set up from an earlier phase? Run only the ones you haven't: `20261207000500_fsrs_learning_step.sql` (Phase 3: `flashcards.learning_steps` for the review scheduler) and `20261208000600_hardening.sql` (Phase 4: relay rate limits, the `ocr` job step, the admin usage page).
    (Or, with the Supabase CLI: `supabase link` then `supabase db push`.)
 3. **Authentication → Sign In / Providers → Email**: keep Email enabled, turn on "Confirm email".
 4. **Authentication → Emails → Templates → Magic Link** (also used for OTP): make sure the body
@@ -97,7 +97,50 @@ Limits per student (shared quota): 3 uploads and 30 AI actions per UTC day (`src
 When every provider is out for the day, lessons show "Your reviewer will be ready tomorrow
 morning" and generate automatically after 8:00 AM Manila the next time the app is open.
 
-## 6. Test on a real iPhone
+## 6. Fallbacks and hardening (Phase 4)
+
+Everything here is optional except the migration in §2: the app works without any of it.
+
+**Bring your own key (students).** Settings → *Your own free AI key*. A student pastes a free Gemini
+key from Google AI Studio; the phone then calls Gemini directly (no Cortexa limits). The key stays in
+that phone's IndexedDB, is never synced or logged, and is deleted on sign-out. Nothing to configure.
+
+**No-AI (Basic) mode.** Automatic: when AI is off, unavailable, signed out or failing, Cortexa builds
+a basic reviewer, cloze cards and fill-in-the-blank questions on the phone. *Upgrade with AI* replaces
+them later (the student's own edits are kept).
+
+**Bot protection on sign-in (Cloudflare Turnstile, free, no card).**
+1. Cloudflare dashboard → Turnstile → Add widget → hostnames: your Pages domain, the GitHub Pages
+   domain, `localhost`. Mode: Managed.
+2. Put the **site key** in `.env` / the deploy workflow as `EXPO_PUBLIC_TURNSTILE_SITE_KEY`.
+3. Supabase → Authentication → Attack Protection → enable CAPTCHA → Turnstile → paste the **secret
+   key**. (Supabase checks the token; no server code.) Set both at the same time, or sign-in breaks.
+
+**Monitoring (optional, free plans without a card).** Set `EXPO_PUBLIC_SENTRY_DSN` (Sentry → Project
+Settings → Client Keys) and/or `EXPO_PUBLIC_POSTHOG_KEY` + `EXPO_PUBLIC_POSTHOG_HOST`. Unset, or when
+their free quota runs out, errors and events go to Supabase's `client_errors` / `events` tables.
+Reports never include file text, notes, answers, emails or keys; students can turn them off in
+Settings → Privacy.
+
+**Admin usage page.** Make your own account an admin (SQL Editor, once):
+```sql
+update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}'
+where email = 'you@example.com';
+```
+Sign out and in again; Settings shows **Admin → Free-tier usage**: AI provider usage today against
+each budget, generation jobs and the "queued until tomorrow" rate, client errors, and database /
+storage / monthly-user usage against `ops/free-tier-caps.json`, with warnings at 80%. Only
+`app_metadata` (server-set) grants this; students can't edit it.
+
+**Relay rate limits.** Both relays now allow 12 requests/minute per student and 30 per IP (hashed;
+raw IPs are never stored), set in `src/config/relay.ts`. Redeploy both relays after pulling Phase 4:
+`npm run relay:deploy:supabase` and `npm run relay:deploy:worker`.
+
+**Content-Security-Policy.** Generated at build time (`scripts/csp.ts`) from your `EXPO_PUBLIC_*`
+values: it allows exactly Supabase, both relays, Gemini (for BYOK) and any monitoring / Turnstile
+host you configured. If you add a new service, rebuild; don't edit `_headers` by hand.
+
+## 7. Test on a real iPhone
 
 1. Open the Cloudflare Pages URL in **Safari** → Share → **Add to Home Screen**.
 2. Open from the Home Screen: no browser bars, status bar matches the theme.

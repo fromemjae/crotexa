@@ -5,11 +5,22 @@
  *  1. Fills sw.js with a build id and the precache list (shell + hashed bundles + fonts).
  *  2. Rewrites root-absolute links for a sub-path deploy when EXPO_BASE_URL is set (GitHub Pages).
  *  3. Writes 404.html (= index.html) so GitHub Pages serves the SPA on deep links.
+ *  4. Adds the Content-Security-Policy: as a header in _headers (Cloudflare Pages / Netlify) and
+ *     as a <meta> tag in index.html (GitHub Pages can't set headers). See scripts/csp.ts.
  */
 import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile, stat } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
+
+import { buildCsp, type CspEnv } from "./csp.ts";
+
+// `expo export` reads .env itself; this script runs separately, so load it too (if present).
+try {
+  process.loadEnvFile(".env");
+} catch {
+  // no .env: CI passes the variables in the environment
+}
 
 const dist = path.resolve(process.argv[2] ?? "dist");
 const base = (process.env.EXPO_BASE_URL ?? "").replace(/\/$/, "");
@@ -55,11 +66,20 @@ const rewriteRoot = (text: string): string =>
   base ? text.replace(/(href|src)="\/(?!\/)/g, `$1="${base}/`).replace(/"(start_url|scope|id|src)": "\//g, `"$1": "${base}/`) : text;
 
 const indexPath = path.join(dist, "index.html");
-const index = rewriteRoot(await readFile(indexPath, "utf8"));
+let index = rewriteRoot(await readFile(indexPath, "utf8"));
+
+// --- Content-Security-Policy ---
+const inlineHashes = [...index.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `sha256-${createHash("sha256").update(m[1]!).digest("base64")}`);
+const cspEnv = process.env as CspEnv;
+const metaCsp = buildCsp(cspEnv, inlineHashes, { forMeta: true });
+index = index.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${metaCsp}" />`);
+const headersPath = path.join(dist, "_headers");
+const headers = await readFile(headersPath, "utf8");
+await writeFile(headersPath, headers.replace(/^\/\*\n/m, `/*\n  Content-Security-Policy: ${buildCsp(cspEnv, inlineHashes)}\n`));
 await writeFile(indexPath, index);
 await writeFile(path.join(dist, "404.html"), index);
 
 const manifestPath = path.join(dist, "manifest.webmanifest");
 await writeFile(manifestPath, rewriteRoot(await readFile(manifestPath, "utf8")));
 
-console.log(`postexport: build ${buildId}, ${precache.length} files precached${base ? `, base ${base}` : ""}`);
+console.log(`postexport: build ${buildId}, ${precache.length} files precached, CSP with ${inlineHashes.length} inline-script hash(es)${base ? `, base ${base}` : ""}`);

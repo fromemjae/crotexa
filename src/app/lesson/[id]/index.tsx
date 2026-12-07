@@ -8,12 +8,15 @@ import { GenerationPanel } from "@/features/lessons/GenerationPanel";
 import { LessonFormSheet } from "@/features/lessons/LessonFormSheet";
 import { LESSON_STATUS } from "@/features/lessons/lessonStatus";
 import { useLessonData } from "@/features/lessons/useLessonData";
+import { MasteryMeter } from "@/features/progress/MasteryMeter";
+import { useSubjectStats } from "@/features/progress/useStats";
+import { QuizSetupSheet } from "@/features/quiz/QuizSetupSheet";
 import { useTheme } from "@/theme/ThemeProvider";
 import { PressableCard } from "@/ui/Card";
 import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { EmptyState } from "@/ui/EmptyState";
 import { IconButton } from "@/ui/IconButton";
-import { ChevronRight, FileText, FileUp, Layers, ListChecks, Pencil, Trash2 } from "@/ui/icons";
+import { ChevronRight, FileText, FileUp, Layers, ListChecks, Pencil, Play, Trash2 } from "@/ui/icons";
 import { Button } from "@/ui/Button";
 import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
@@ -32,6 +35,8 @@ export default function LessonScreen() {
   const { colors } = useTheme();
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const stats = useSubjectStats(data?.lesson.subject_id);
 
   if (data === null) {
     return (
@@ -49,6 +54,10 @@ export default function LessonScreen() {
   const words = sources.reduce((n, s) => n + (s.word_count ?? 0), 0);
   const flaggedCards = cards.filter((c) => c.flagged).length;
   const flaggedQuestions = questions.filter((q) => q.flagged).length;
+  const quizzable = questions.length - flaggedQuestions;
+  const lessonStats = stats?.lessons.find((l) => l.lesson.id === lesson.id);
+  const mastery = lessonStats?.mastery.status === "ok" ? lessonStats.mastery.value : null;
+  const due = lessonStats?.dueToday ?? 0;
 
   const rows: { icon: IconType; title: string; meta: string; href: Href; show: boolean }[] = [
     {
@@ -102,6 +111,16 @@ export default function LessonScreen() {
       <View className="gap-6">
         <GenerationPanel lesson={lesson} hasSource={sources.length > 0} />
 
+        {cards.length || quizzable ? (
+          <View className="gap-4 rounded-lg border border-hairline bg-surface p-5">
+            <MasteryMeter value={mastery} />
+            <View className="flex-row flex-wrap gap-2">
+              {due ? <Button label={`Review ${due}`} icon={Play} onPress={() => router.push({ pathname: "/review", params: { lesson: lesson.id } })} /> : null}
+              {quizzable ? <Button label="Quiz" icon={ListChecks} variant={due ? "secondary" : "primary"} onPress={() => setQuizOpen(true)} /> : null}
+            </View>
+          </View>
+        ) : null}
+
         {sources.length === 0 && cards.length === 0 ? (
           <EmptyState
             title="Nothing to study yet"
@@ -134,6 +153,7 @@ export default function LessonScreen() {
         </View>
       </View>
 
+      <QuizSetupSheet open={quizOpen} onClose={() => setQuizOpen(false)} kind="lesson" lessonId={lesson.id} available={quizzable} />
       <LessonFormSheet open={renaming} onClose={() => setRenaming(false)} subjectId={lesson.subject_id} lesson={lesson} />
       <ConfirmSheet
         open={confirmDelete}

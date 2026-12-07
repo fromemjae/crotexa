@@ -9,6 +9,13 @@ export const env = {
   supabaseAnonKey: read(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY),
   relayPrimaryUrl: read(process.env.EXPO_PUBLIC_RELAY_PRIMARY_URL),
   relayBackupUrl: read(process.env.EXPO_PUBLIC_RELAY_BACKUP_URL),
+  /** Optional (Phase 4): crash reports to Sentry and product events to PostHog (both have free
+   *  plans without a card). Unset → both go to Supabase's client_errors / events tables. */
+  sentryDsn: read(process.env.EXPO_PUBLIC_SENTRY_DSN),
+  posthogKey: read(process.env.EXPO_PUBLIC_POSTHOG_KEY),
+  posthogHost: read(process.env.EXPO_PUBLIC_POSTHOG_HOST),
+  /** Optional: Cloudflare Turnstile site key; the secret goes in Supabase Auth → Bot protection. */
+  turnstileSiteKey: read(process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY),
 } as const;
 
 /** False until Supabase keys are set: the app then runs fully local (no account, no sync). */

@@ -65,3 +65,11 @@ export const CALL2_SHAPE =
 
 export const RegenFlashcardOutput = z.object({ flashcard: z.unknown() });
 export const RegenQuestionOutput = z.object({ question: z.unknown() });
+
+/** Vision OCR of one scanned page or photo (plan §6: Gemini vision, Tesseract as fallback). */
+export const OcrSchema = z.object({
+  text: z.string().max(40_000),
+  legible: z.boolean().default(true),
+});
+export type OcrOutput = z.infer<typeof OcrSchema>;
+export const OCR_SHAPE = '{"text": string, "legible": boolean}';

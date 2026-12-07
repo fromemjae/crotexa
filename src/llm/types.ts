@@ -4,7 +4,7 @@
  * React Native, no path aliases, no Node APIs. Only dependency: zod.
  */
 
-export type Task = "call1" | "call2" | "regenerate_item" | "repair";
+export type Task = "call1" | "call2" | "regenerate_item" | "repair" | "ocr";
 
 export type LlmRequest = {
   system: string;

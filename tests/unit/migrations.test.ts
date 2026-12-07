@@ -29,16 +29,19 @@ beforeAll(async () => {
     create role authenticated nologin;
     create role service_role nologin bypassrls;
     create schema auth;
-    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}'::jsonb);
+    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}'::jsonb, last_sign_in_at timestamptz);
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    create function auth.jwt() returns jsonb language sql stable as
+      $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+    grant execute on function auth.jwt() to anon, authenticated;
     grant usage on schema auth to anon, authenticated;
     grant execute on function auth.uid() to anon, authenticated;
     grant usage on schema public to anon, authenticated, service_role;
     -- Minimal stand-in for Supabase Storage (buckets, objects, foldername()).
     create schema storage;
     create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint);
-    create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+    create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
     alter table storage.objects enable row level security;
     create function storage.foldername(name text) returns text[] language sql immutable as
       $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
@@ -55,7 +58,7 @@ const subject = (id: string, user: string, title = "S", updated = "2026-12-01T00
   `insert into public.subjects (id, user_id, title, updated_at) values ('${id}', '${user}', '${title}', '${updated}')`;
 
 describe("schema", () => {
-  it("creates the 18 plan tables plus sync_tombstones, all with RLS forced", async () => {
+  it("creates the 18 plan tables plus sync_tombstones and relay_rate_limits, all with RLS forced", async () => {
     const rows = (
       await pg.query<{ relname: string; relrowsecurity: boolean; relforcerowsecurity: boolean }>(
         `select relname, relrowsecurity, relforcerowsecurity from pg_class
@@ -66,7 +69,7 @@ describe("schema", () => {
       [
         "client_errors", "events", "flags", "flashcard_reviews", "flashcards", "generation_jobs", "lessons",
         "profiles", "provider_usage", "push_subscriptions", "questions", "quiz_attempt_answers", "quiz_attempts",
-        "reviewers", "source_chunks", "sources", "subjects", "sync_tombstones", "user_daily_usage",
+        "relay_rate_limits", "reviewers", "source_chunks", "sources", "subjects", "sync_tombstones", "user_daily_usage",
       ].sort(),
     );
     expect(rows.every((r) => r.relrowsecurity && r.relforcerowsecurity)).toBe(true);
@@ -161,6 +164,19 @@ describe("sync triggers", () => {
     expect((await pg.query(`select rating from public.flashcard_reviews where id='${r}'`)).rows).toEqual([{ rating: 3 }]);
   });
 
+  it("stores the FSRS learning step on flashcards (0005), default 0, bounded", async () => {
+    const s = "10000000-0000-4000-8000-0000000000d1";
+    const l = "10000000-0000-4000-8000-0000000000d2";
+    const c = "10000000-0000-4000-8000-0000000000d3";
+    await as(A, subject(s, A));
+    await as(A, `insert into public.lessons (id, user_id, subject_id, title) values ('${l}', '${A}', '${s}', 'L')`);
+    await as(A, `insert into public.flashcards (id, user_id, lesson_id, front_text, back_text) values ('${c}', '${A}', '${l}', 'f', 'b')`);
+    expect((await pg.query(`select learning_steps from public.flashcards where id='${c}'`)).rows).toEqual([{ learning_steps: 0 }]);
+    await as(A, `update public.flashcards set learning_steps = 1, updated_at = now() + interval '1 second' where id='${c}'`);
+    expect((await pg.query(`select learning_steps from public.flashcards where id='${c}'`)).rows).toEqual([{ learning_steps: 1 }]);
+    await expect(as(A, `update public.flashcards set learning_steps = 99 where id='${c}'`)).rejects.toThrow();
+  });
+
   it("account deletion cascades everything without tripping on tombstones", async () => {
     await pg.exec(`delete from auth.users where id = '${A}'`);
     for (const t of ["subjects", "lessons", "flashcards", "flashcard_reviews", "profiles", "sync_tombstones"]) {
@@ -214,5 +230,94 @@ describe("AI relay functions", () => {
     await expect(as(C, `insert into storage.objects (bucket_id, name) values ('originals', '${B}/s2.pdf')`)).rejects.toThrow(/row-level security/);
     expect(await as(B, "select name from storage.objects")).toEqual([]);
     expect((await as(C, "select name from storage.objects")).map((r) => r.name)).toEqual([`${C}/s1.pdf`]);
+  });
+});
+
+describe("Phase 4 hardening (0006)", () => {
+  /** Runs SQL as an authenticated user whose JWT carries app_metadata (like Supabase). */
+  async function asWithClaims<T = Record<string, unknown>>(user: string, appMetadata: Record<string, unknown>, sql: string, params: unknown[] = []) {
+    const claims = JSON.stringify({ sub: user, role: "authenticated", app_metadata: appMetadata }).replace(/'/g, "''");
+    await pg.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${user}', false); select set_config('request.jwt.claims', '${claims}', false);`);
+    try {
+      return (await pg.query<T>(sql, params)).rows;
+    } finally {
+      await pg.exec("reset role; select set_config('request.jwt.claims', '', false);");
+    }
+  }
+
+  it("counts relay bursts per bucket in a fixed window, service role only", async () => {
+    const hit = async () => (await asService<{ ok: boolean }>(`select public.relay_rate_limit('user:x', 60, 3) as ok`))[0]!.ok;
+    expect([await hit(), await hit(), await hit(), await hit()]).toEqual([true, true, true, false]);
+    expect((await asService<{ ok: boolean }>(`select public.relay_rate_limit('user:y', 60, 3) as ok`))[0]!.ok).toBe(true); // separate bucket
+    await expect(as(A, `select public.relay_rate_limit('user:z', 60, 1000)`)).rejects.toThrow(/permission denied/);
+    await expect(as(A, "select * from public.relay_rate_limits")).rejects.toThrow(/permission denied/);
+  });
+
+  it("accepts 'ocr' as a generation job step", async () => {
+    const s = "b0000000-0000-4000-8000-0000000000f1";
+    const l = "b0000000-0000-4000-8000-0000000000f2";
+    await as(B, subject(s, B));
+    await as(B, `insert into public.lessons (id, user_id, subject_id, title) values ('${l}', '${B}', '${s}', 'L')`);
+    await pg.query(`insert into public.generation_jobs (user_id, lesson_id, step, status) values ('${B}', '${l}', 'ocr', 'done')`);
+    await expect(pg.query(`insert into public.generation_jobs (user_id, lesson_id, step) values ('${B}', '${l}', 'nope')`)).rejects.toThrow(/check constraint/);
+  });
+
+  it("shows the admin overview to admins only (role from app_metadata, not user-editable metadata)", async () => {
+    expect((await asWithClaims(A, { role: "admin" }, "select public.is_admin() as a"))[0]).toEqual({ a: true });
+    expect((await asWithClaims(B, {}, "select public.is_admin() as a"))[0]).toEqual({ a: false });
+    await expect(asWithClaims(B, {}, "select public.admin_overview(3)")).rejects.toThrow(/admin only/);
+    await expect(as(B, "select public.admin_overview(3)")).rejects.toThrow(/admin only/); // user_metadata can't grant it
+    const [row] = await asWithClaims<{ o: Record<string, unknown> }>(A, { role: "admin" }, "select public.admin_overview(3) as o");
+    expect(row!.o).toMatchObject({ total_users: expect.any(Number), errors_24h: 0, jobs_24h: { done: 1 } });
+    expect(Number(row!.o.database_bytes)).toBeGreaterThan(0);
+    expect((row!.o.providers as unknown[]).length).toBeGreaterThan(0);
+    await pg.exec("set role anon;");
+    try {
+      await expect(pg.query("select public.admin_overview(3)")).rejects.toThrow(/permission denied/);
+    } finally {
+      await pg.exec("reset role;");
+    }
+  });
+
+  it("RLS sweep: no student can read another student's rows in any table", async () => {
+    // Student E owns a row in every user table (written through RLS as E).
+    const E = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    const id = (n: number) => `e0000000-0000-4000-8000-00000000000${n}`;
+    await pg.exec(`insert into auth.users (id, email) values ('${E}', 'e@x.test') on conflict do nothing;`);
+    for (const sql of [
+      subject(id(1), E),
+      `insert into public.lessons (id, user_id, subject_id, title) values ('${id(2)}', '${E}', '${id(1)}', 'L')`,
+      `insert into public.sources (id, user_id, lesson_id, source_type) values ('${id(3)}', '${E}', '${id(2)}', 'pdf')`,
+      `insert into public.source_chunks (user_id, source_id, chunk_index, text) values ('${E}', '${id(3)}', 0, 'text')`,
+      `insert into public.reviewers (user_id, lesson_id) values ('${E}', '${id(2)}')`,
+      `insert into public.flashcards (id, user_id, lesson_id, front_text, back_text) values ('${id(4)}', '${E}', '${id(2)}', 'f', 'b')`,
+      `insert into public.flashcard_reviews (user_id, flashcard_id, rating) values ('${E}', '${id(4)}', 3)`,
+      `insert into public.questions (id, user_id, lesson_id, question_type, prompt, correct_answer) values ('${id(5)}', '${E}', '${id(2)}', 'mcq', 'p', 'a')`,
+      `insert into public.quiz_attempts (id, user_id, subject_id, mode) values ('${id(6)}', '${E}', '${id(1)}', 'lesson_instant')`,
+      `insert into public.quiz_attempt_answers (user_id, attempt_id, question_id, is_correct) values ('${E}', '${id(6)}', '${id(5)}', true)`,
+      `insert into public.flags (user_id, item_type, item_id) values ('${E}', 'question', '${id(5)}')`,
+      `insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ('${E}', 'https://push.example/1', 'k', 'a')`,
+      `insert into public.client_errors (user_id, message) values ('${E}', 'boom')`,
+      `insert into public.events (user_id, name) values ('${E}', 'quiz_finished')`,
+    ])
+      await as(E, sql);
+    const tables = (
+      await pg.query<{ table_name: string }>(
+        `select table_name from information_schema.columns where table_schema = 'public' and column_name = 'user_id' order by table_name`,
+      )
+    ).rows.map((r) => r.table_name);
+    expect(tables.length).toBeGreaterThanOrEqual(17);
+    let withForeignRows = 0;
+    for (const t of tables) {
+      const total = Number((await pg.query<{ n: number }>(`select count(*)::int as n from public.${t} where user_id <> '${B}'`)).rows[0]!.n);
+      if (total > 0) withForeignRows++;
+      try {
+        const seen = await as<{ n: number }>(B, `select count(*)::int as n from public.${t} where user_id <> '${B}'`);
+        expect({ t, n: seen[0]!.n }).toEqual({ t, n: 0 });
+      } catch (e) {
+        expect(String(e)).toMatch(/permission denied/); // server-only tables
+      }
+    }
+    expect(withForeignRows).toBeGreaterThanOrEqual(14); // the sweep really had other users' data to hide
   });
 });

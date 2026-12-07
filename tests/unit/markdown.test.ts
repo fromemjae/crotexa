@@ -29,3 +29,14 @@ describe("sanitised Markdown", () => {
     expect(markdownToPlain("## Title\n- **Bold** and [link](https://x)")).toBe("Title\n• Bold and link");
   });
 });
+
+describe("Basic-mode reviewer rendering", () => {
+  it("renders escaped source text as text, never as tags or links", async () => {
+    const { buildBasicLesson } = await import("@/noai/basic");
+    const evil = buildBasicLesson("x", [{ id: "c1", heading: "<img src=x onerror=alert(1)>", text: "Mitosis is a *process* of <b>division</b> [link](javascript:alert(1)) in cells." }]);
+    const html = renderMarkdown(evil.reviewer_markdown);
+    expect(html).not.toMatch(/<img|<b>|<a /i);
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    expect(html).toContain("<strong>Mitosis</strong>");
+  });
+});

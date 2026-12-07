@@ -1,6 +1,6 @@
 import { quoteIsInChunk } from "./citations.ts";
 import { questionCounts } from "./counts.ts";
-import { call1Request, call2Request, regenerateRequest, type Call2Counts, type PromptChunk, type PromptSettings } from "./prompts.ts";
+import { call1Request, call2Request, ocrRequest, regenerateRequest, type Call2Counts, type PromptChunk, type PromptSettings } from "./prompts.ts";
 import { generate, type Parse, type RouterOptions, type RouterResult } from "./router.ts";
 import {
   CALL1_SHAPE,
@@ -8,6 +8,8 @@ import {
   Call1Schema,
   Call2Schema,
   FlashcardSchema,
+  OCR_SHAPE,
+  OcrSchema,
   QuestionSchema,
   type FlashcardItem,
   type QuestionItem,
@@ -34,6 +36,11 @@ const zodParse =
     const r = schema.safeParse(json);
     return r.success ? { ok: true, data: r.data } : { ok: false, error: r.error.message };
   };
+
+/** Vision OCR of one page (Gemini only: the router skips providers that can't see images). */
+export async function runOcr(image: { mimeType: string; data: string }, deps: PipelineDeps) {
+  return generate("ocr", ocrRequest(image), zodParse(OcrSchema), OCR_SHAPE, deps.providers, deps.router);
+}
 
 export async function runCall1(title: string, chunks: PromptChunk[], s: PromptSettings, deps: PipelineDeps) {
   return generate("call1", call1Request(title, chunks, s), zodParse(Call1Schema), CALL1_SHAPE, deps.providers, deps.router);

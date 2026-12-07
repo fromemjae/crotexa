@@ -102,6 +102,8 @@ export type Flashcard = Synced & {
   due_at: ISODate;
   reps: number;
   lapses: number;
+  /** Position in the FSRS learning/relearning steps (0 when not in steps). Optional for rows written before Phase 3. */
+  learning_steps?: number;
   last_reviewed_at: ISODate | null;
   edited: boolean;
   flagged: boolean;

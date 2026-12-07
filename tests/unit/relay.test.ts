@@ -7,14 +7,21 @@ const ORIGIN = "https://cortexa.pages.dev";
 const LESSON = "11111111-1111-4111-8111-111111111111";
 const T0 = Date.parse("2026-12-07T10:00:00Z");
 
-function fakeAdmin(opts: { quotaLeft?: number; usageDown?: boolean } = {}) {
+function fakeAdmin(opts: { quotaLeft?: number; usageDown?: boolean; rateMax?: number; rateDown?: boolean } = {}) {
   let left = opts.quotaLeft ?? 5;
+  const hits = new Map<string, number>();
   const calls: { fn: string; args: Record<string, unknown> }[] = [];
   const jobs: Record<string, unknown>[] = [];
   const admin: Admin = {
     getUserId: async (t) => (t === "good" ? "user-1" : null),
     rpc: async <T,>(fn: string, args: Record<string, unknown>) => {
       calls.push({ fn, args });
+      if (fn === "relay_rate_limit") {
+        if (opts.rateDown) throw new Error("db down");
+        const b = args.p_bucket as string;
+        hits.set(b, (hits.get(b) ?? 0) + 1);
+        return ((hits.get(b) ?? 0) <= (opts.rateMax ?? (args.p_max as number))) as T;
+      }
       if (fn === "adjust_user_quota") {
         const d = args.p_delta as number;
         if (d > 0 && left <= 0) return false as T;
@@ -111,5 +118,62 @@ describe("relay handler", () => {
   it("reports which providers are configured on GET", async () => {
     const res = await handleRelay(new Request("https://relay/", { headers: { origin: ORIGIN } }), env, quiet);
     expect(await res.json()).toEqual({ ok: true, providers: ["groq"] });
+  });
+});
+
+const geminiJson = (obj: unknown) =>
+  new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(obj) }] } }], usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 40 } }), { status: 200 });
+const IMG = "A".repeat(400);
+
+describe("relay hardening (Phase 4)", () => {
+  it("rate-limits bursts per user with 429 + run_after, before spending quota", async () => {
+    const { admin, calls } = fakeAdmin({ rateMax: 2 });
+    const run = () => handleRelay(post(call1Body), env, { ...quiet, admin, fetch: providerFetch(() => groqJson({ reviewer_markdown: "# R", key_terms: [], subtopics: ["Cells"] })) });
+    expect((await run()).status).toBe(200);
+    expect((await run()).status).toBe(200);
+    const third = await run();
+    expect(third.status).toBe(429);
+    expect(await third.json()).toMatchObject({ error: "rate_limited", run_after: new Date(T0 + 60_000).toISOString() });
+    expect(calls.filter((c) => c.fn === "adjust_user_quota")).toHaveLength(2); // the limited call never touched the daily quota
+  });
+
+  it("rate-limits per IP and stores only a hash of it", async () => {
+    const { admin, calls } = fakeAdmin({ rateMax: 1 });
+    const withIp = () => {
+      const r = post(call1Body, "bad");
+      r.headers.set("cf-connecting-ip", "203.0.113.9");
+      return r;
+    };
+    expect((await handleRelay(withIp(), env, { ...quiet, admin })).status).toBe(401); // first: through to auth
+    expect((await handleRelay(withIp(), env, { ...quiet, admin })).status).toBe(429); // second: blocked before auth
+    const buckets = calls.filter((c) => c.fn === "relay_rate_limit").map((c) => c.args.p_bucket as string);
+    expect(buckets[0]).toMatch(/^ip:[0-9a-f]{32}$/);
+    expect(buckets.join()).not.toContain("203.0.113.9");
+  });
+
+  it("fails open when the rate-limit table is unreachable", async () => {
+    const { admin } = fakeAdmin({ rateDown: true });
+    const res = await handleRelay(post(call1Body), env, { ...quiet, admin, fetch: providerFetch(() => groqJson({ reviewer_markdown: "# R", key_terms: [], subtopics: ["Cells"] })) });
+    expect(res.status).toBe(200);
+  });
+
+  it("reads a scanned page with Gemini vision and never sends images to text-only providers", async () => {
+    const { admin, jobs } = fakeAdmin();
+    const seen: string[] = [];
+    const fetchFn = (async (url: string) => {
+      seen.push(String(url));
+      return String(url).includes("generativelanguage") ? geminiJson({ text: "Glycolysis happens in the cytoplasm.", legible: true }) : new Response("no", { status: 500 });
+    }) as unknown as typeof fetch;
+    const res = await handleRelay(post({ step: "ocr", image: { mime_type: "image/jpeg", data: IMG } }), { ...env, GEMINI_API_KEY: "k" }, { ...quiet, admin, fetch: fetchFn });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, step: "ocr", result: { text: "Glycolysis happens in the cytoplasm.", legible: true }, provider: "gemini" });
+    expect(seen.every((u) => u.includes("generativelanguage"))).toBe(true);
+    expect(jobs).toHaveLength(0); // no lesson yet: nothing in generation_jobs
+  });
+
+  it("rejects OCR bodies that aren't a base64 image", async () => {
+    const { admin } = fakeAdmin();
+    const res = await handleRelay(post({ step: "ocr", image: { mime_type: "image/gif", data: "not base64!" } }), env, { ...quiet, admin });
+    expect(res.status).toBe(400);
   });
 });

@@ -7,7 +7,7 @@ import { newId } from "@/lib/id";
 import { nowIso } from "@/lib/time";
 
 import { loadGenerationSettings } from "../generation/generate";
-import { callRelay } from "../generation/relayClient";
+import { callAi } from "../generation/aiClient";
 
 /**
  * Edit, flag and regenerate (plan §8.C). Edits mark items `edited` (kept when a lesson is
@@ -65,7 +65,7 @@ export async function regenerateItem(itemType: "flashcard" | "question", id: str
     itemType === "flashcard"
       ? `Front: ${(item as Flashcard).front_text}\nBack: ${(item as Flashcard).back_text}`
       : `${(item as Question).prompt}\nOptions: ${(item as Question).options_json.join(" | ")}\nAnswer: ${(item as Question).correct_answer}`;
-  const { result } = await callRelay<{ item: FlashcardItem | QuestionItem }>({
+  const { result } = await callAi<{ item: FlashcardItem | QuestionItem }>({
     step: "regenerate_item",
     lesson_id: item.lesson_id,
     item_type: itemType,

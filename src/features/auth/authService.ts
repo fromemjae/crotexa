@@ -29,10 +29,11 @@ export function normaliseEmail(email: string): string {
   return e;
 }
 
-export async function sendOtp(email: string): Promise<void> {
+/** `captchaToken`: the Turnstile token when bot protection is on (plan §13). */
+export async function sendOtp(email: string, captchaToken?: string | null): Promise<void> {
   const { error } = await requireClient().auth.signInWithOtp({
     email: normaliseEmail(email),
-    options: { shouldCreateUser: true },
+    options: { shouldCreateUser: true, ...(captchaToken ? { captchaToken } : {}) },
   });
   if (error) throw new Error(friendly(error.message));
 }
@@ -45,15 +46,15 @@ export async function verifyOtp(email: string, code: string): Promise<Session> {
   return data.session;
 }
 
-export async function signInWithPassword(email: string, password: string): Promise<Session> {
-  const { data, error } = await requireClient().auth.signInWithPassword({ email: normaliseEmail(email), password });
+export async function signInWithPassword(email: string, password: string, captchaToken?: string | null): Promise<Session> {
+  const { data, error } = await requireClient().auth.signInWithPassword({ email: normaliseEmail(email), password, ...(captchaToken ? { options: { captchaToken } } : {}) });
   if (error || !data.session) throw new Error(friendly(error?.message ?? "Couldn't sign in."));
   return data.session;
 }
 
-export async function signUpWithPassword(email: string, password: string): Promise<Session | null> {
+export async function signUpWithPassword(email: string, password: string, captchaToken?: string | null): Promise<Session | null> {
   if (password.length < LIMITS.passwordMin) throw new Error(`Use at least ${LIMITS.passwordMin} characters.`);
-  const { data, error } = await requireClient().auth.signUp({ email: normaliseEmail(email), password });
+  const { data, error } = await requireClient().auth.signUp({ email: normaliseEmail(email), password, ...(captchaToken ? { options: { captchaToken } } : {}) });
   if (error) throw new Error(friendly(error.message));
   return data.session; // null when email confirmation is required
 }

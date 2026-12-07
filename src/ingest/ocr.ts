@@ -37,14 +37,38 @@ function getWorker(): Promise<TesseractWorker> {
   return worker;
 }
 
-export type OcrResult = { text: string; confidence: number };
+export type OcrResult = { text: string; confidence: number; engine?: "vision" | "tesseract" };
+
+/**
+ * Optional first reader (plan §6: Gemini vision, then Tesseract). Set by the app for one file
+ * when the student allows AI; returns null (or throws) to fall back to on-device OCR. Kept as a
+ * hook so this module stays free of network and AI code.
+ */
+export type VisionReader = (image: Blob | HTMLCanvasElement) => Promise<OcrResult | null>;
+let vision: { read: VisionReader; pagesLeft: number } | null = null;
+
+export function setVisionReader(read: VisionReader | null, maxPages = 0): void {
+  vision = read ? { read, pagesLeft: maxPages } : null;
+}
 
 export async function recognize(image: Blob | HTMLCanvasElement, onProgress?: (fraction: number) => void): Promise<OcrResult> {
+  if (vision && vision.pagesLeft > 0) {
+    vision.pagesLeft--;
+    try {
+      const r = await vision.read(image);
+      if (r) {
+        onProgress?.(1);
+        return { ...r, engine: "vision" };
+      }
+    } catch {
+      // fall through to Tesseract
+    }
+  }
   const w = await getWorker();
   progressListener = onProgress ?? null;
   try {
     const { data } = await w.recognize(image);
-    return { text: data.text ?? "", confidence: data.confidence ?? 0 };
+    return { text: data.text ?? "", confidence: data.confidence ?? 0, engine: "tesseract" };
   } finally {
     progressListener = null;
   }
