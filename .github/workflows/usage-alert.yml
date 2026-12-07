@@ -1,0 +1,53 @@
+# Daily free-tier usage check (plan §9). Compares database size, storage size and monthly active
+# users with ops/free-tier-caps.json; at ≥ 80% it opens (or comments on) a GitHub issue, which
+# GitHub emails to the repo owner: no SMTP service needed. Secret: SUPABASE_DB_URL.
+name: Free-tier usage alert
+
+on:
+  schedule:
+    - cron: "5 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client jq
+      - name: Measure and compare
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "::warning::SUPABASE_DB_URL not set"; exit 0; fi
+          q() { psql "$SUPABASE_DB_URL" -tAc "$1"; }
+          db=$(q "select pg_database_size(current_database())")
+          storage=$(q "select coalesce(sum((metadata->>'size')::bigint),0) from storage.objects")
+          mau=$(q "select count(*) from auth.users where last_sign_in_at > now() - interval '30 days'")
+          caps=ops/free-tier-caps.json
+          frac=$(jq -r .alertAtFraction $caps)
+          report=""
+          check() { # name used cap
+            pct=$(awk -v u="$2" -v c="$3" 'BEGIN{printf "%.1f", 100*u/c}')
+            echo "$1: $2 / $3 ($pct%)"
+            if awk -v u="$2" -v c="$3" -v f="$frac" 'BEGIN{exit !(u >= f*c)}'; then report="$report\n- **$1**: $pct% of the free cap ($2 / $3)"; fi
+          }
+          check "Database bytes" "$db" "$(jq -r .supabase.databaseBytes $caps)"
+          check "Storage bytes" "$storage" "$(jq -r .supabase.storageBytes $caps)"
+          check "Monthly active users" "$mau" "$(jq -r .supabase.monthlyActiveUsers $caps)"
+          if [ -n "$report" ]; then
+            body=$(printf "Usage passed %s%% of a Supabase free-tier cap on %s:\n%b\n\nSee plan §4 (archive old quiz answers, lower per-user limits)." "$(awk -v f=$frac 'BEGIN{print f*100}')" "$(date -u +%F)" "$report")
+            existing=$(gh issue list --label free-tier-alert --state open --json number -q '.[0].number')
+            if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"
+            else
+              gh label create free-tier-alert --color B3261E --force >/dev/null
+              gh issue create --title "Free-tier usage above 80%" --label free-tier-alert --body "$body"
+            fi
+            exit 1
+          fi

@@ -1,0 +1,23 @@
+/**
+ * The app's icon set. Each icon is imported from its own module so the bundle carries only
+ * these, not all ~1,500 Lucide icons (the package root does not tree-shake under Metro).
+ * Add an icon here, then import it from "@/ui/icons".
+ */
+export { default as ArrowRight } from "lucide-react-native/icons/arrow-right";
+export { default as BookOpen } from "lucide-react-native/icons/book-open";
+export { default as Check } from "lucide-react-native/icons/check";
+export { default as ChevronLeft } from "lucide-react-native/icons/chevron-left";
+export { default as ChevronRight } from "lucide-react-native/icons/chevron-right";
+export { default as CloudOff } from "lucide-react-native/icons/cloud-off";
+export { default as HardDrive } from "lucide-react-native/icons/hard-drive";
+export { default as KeyRound } from "lucide-react-native/icons/key-round";
+export { default as Library } from "lucide-react-native/icons/library";
+export { default as LogIn } from "lucide-react-native/icons/log-in";
+export { default as LogOut } from "lucide-react-native/icons/log-out";
+export { default as Mail } from "lucide-react-native/icons/mail";
+export { default as Pencil } from "lucide-react-native/icons/pencil";
+export { default as Plus } from "lucide-react-native/icons/plus";
+export { default as RefreshCw } from "lucide-react-native/icons/refresh-cw";
+export { default as Settings2 } from "lucide-react-native/icons/settings-2";
+export { default as Trash2 } from "lucide-react-native/icons/trash-2";
+export { default as TriangleAlert } from "lucide-react-native/icons/triangle-alert";

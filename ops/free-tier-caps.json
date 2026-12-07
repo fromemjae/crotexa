@@ -1,0 +1,10 @@
+{
+  "$comment": "Supabase Free plan caps used by .github/workflows/usage-alert.yml. Free tiers change without notice: re-check https://supabase.com/pricing and update these numbers, never the workflow.",
+  "checkedOn": "2026-12-07",
+  "alertAtFraction": 0.8,
+  "supabase": {
+    "databaseBytes": 524288000,
+    "storageBytes": 1073741824,
+    "monthlyActiveUsers": 50000
+  }
+}

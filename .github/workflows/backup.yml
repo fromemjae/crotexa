@@ -1,0 +1,50 @@
+# Weekly encrypted backup (plan §9). The dump is encrypted with a passphrase from GitHub Secrets
+# before upload and kept as a workflow artifact for 28 days (= the last 4 weekly copies).
+# Secrets: SUPABASE_DB_URL (Session pooler connection string), BACKUP_PASSPHRASE.
+# Restore: gpg -d cortexa-<date>.tar.gz.gpg | tar xz, then psql the roles/schema/data files in order.
+name: Weekly database backup
+
+on:
+  schedule:
+    - cron: "40 2 * * 0" # Sundays 02:40 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check secrets
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Set SUPABASE_DB_URL and BACKUP_PASSPHRASE secrets."; exit 1
+          fi
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Dump roles, schema and data
+        run: |
+          mkdir -p backup
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/1-roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/2-schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/3-data.sql --use-copy --data-only
+      - name: Encrypt
+        run: |
+          name="cortexa-$(date -u +%Y-%m-%d).tar.gz"
+          tar czf "$name" backup
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 -o "$name.gpg" "$name"
+          rm -rf backup "$name"
+          echo "ARCHIVE=$name.gpg" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVE }}
+          path: ${{ env.ARCHIVE }}
+          retention-days: 28
+          if-no-files-found: error
