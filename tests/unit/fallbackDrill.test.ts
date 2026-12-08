@@ -8,7 +8,14 @@ import type { Admin } from "@/llm/relay/supabaseAdmin";
  * Fallback drill, AI part (plan §14 Phase 5): the real provider config with every key set, then
  * one provider switched off at a time. The rest of the matrix is mapped in docs/FALLBACK_DRILL.md.
  */
-const HOSTS: Record<string, string> = { gemini: "generativelanguage.googleapis.com", groq: "api.groq.com", openrouter: "openrouter.ai", cloudflare: "api.cloudflare.com" };
+const HOSTS: Record<string, string> = {
+  gemini: "models/gemini-3.5-flash-lite",
+  "gemini-flash": "models/gemini-3.8-flash",
+  "gemini-36-flash": "models/gemini-3.6-flash",
+  groq: "api.groq.com",
+  openrouter: "openrouter.ai",
+  cloudflare: "api.cloudflare.com",
+};
 const env = {
   ALLOWED_ORIGINS: "https://app.test", SUPABASE_URL: "https://db.test", SUPABASE_SERVICE_ROLE_KEY: "s",
   GEMINI_API_KEY: "k", GROQ_API_KEY: "k", OPENROUTER_API_KEY: "k", CF_ACCOUNT_ID: "a", CF_AI_TOKEN: "k",
@@ -24,7 +31,7 @@ async function drill(down: string[], how: () => Response | Promise<Response>, db
     const id = idOf(String(url));
     if (down.includes(id)) return how();
     const body =
-      id === "gemini"
+      id.startsWith("gemini")
         ? { candidates: [{ content: { parts: [{ text: reviewer }] } }], usageMetadata: {} }
         : { choices: [{ message: { content: reviewer } }], usage: {}, result: { response: reviewer } };
     return new Response(JSON.stringify(body), { status: 200 });
