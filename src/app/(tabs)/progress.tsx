@@ -70,7 +70,6 @@ export default function ProgressScreen() {
               o.subjects.map(({ subject, mastery, due }) => (
                 <PressableCard
                   key={subject.id}
-                  accessibilityLabel={`${subject.title}, mastery ${mastery === null ? "not enough data" : `${Math.round(mastery * 100)}%`}, ${due} due`}
                   onPress={() => router.push({ pathname: "/subject/[id]", params: { id: subject.id } })}
                   className="flex-row items-center gap-4 px-4 py-4"
                 >

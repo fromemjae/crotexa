@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["src/llm/**/*.ts", "src/config/relay.ts", "workers/ai-relay/src/**/*.ts", "types/relay-globals.d.ts"]
+  "include": ["src/llm/**/*.ts", "src/config/relay.ts", "src/config/push.ts", "src/config/study.ts", "src/push/**/*.ts", "workers/ai-relay/src/**/*.ts", "types/relay-globals.d.ts"]
 }

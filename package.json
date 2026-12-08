@@ -44,7 +44,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.6.2",
+    "@playwright/test": "^1.65.2",
     "@types/jsdom": "^30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
@@ -64,12 +66,15 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run test",
     "build:web": "node scripts/vendor.ts && expo export -p web && node scripts/postexport.ts",
+    "build:e2e": "node scripts/build-e2e.ts",
+    "e2e": "npm run build:e2e && playwright test",
     "icons": "node scripts/make-icons.ts",
     "vendor": "node scripts/vendor.ts",
     "postinstall": "node scripts/vendor.ts",
     "relay:sync": "node scripts/relay-sync.ts",
     "relay:deploy:supabase": "node scripts/relay-sync.ts && npx supabase functions deploy ai-relay --no-verify-jwt",
     "relay:deploy:worker": "npx wrangler deploy --config workers/ai-relay/wrangler.toml",
+    "push:keys": "node scripts/vapid-keys.ts",
     "relay:dev:worker": "npx wrangler dev --config workers/ai-relay/wrangler.toml"
   },
   "private": true,

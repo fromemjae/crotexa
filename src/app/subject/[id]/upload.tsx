@@ -108,7 +108,7 @@ export default function UploadScreen() {
       </View>
 
       {phase.name === "pick" ? (
-        <PressableCard onPress={pick} accessibilityLabel="Choose a file" className="items-start gap-3 border-dashed p-6">
+        <PressableCard onPress={pick} className="items-start gap-3 border-dashed p-6">
           <FileUp size={28} color={colors.accent} strokeWidth={1.5} />
           <Text variant="heading" className="font-serif-medium text-[22px]">
             Choose a file

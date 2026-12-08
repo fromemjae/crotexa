@@ -17,7 +17,6 @@ export function SubjectCard({ subject }: { subject: SubjectSummary }) {
   return (
     <Link href={{ pathname: "/subject/[id]", params: { id: subject.id } }} asChild>
       <PressableCard
-        accessibilityLabel={`${subject.title}, ${meta}${subject.dueCount ? `, ${subject.dueCount} due` : ""}`}
         className="flex-row items-stretch overflow-hidden"
       >
         <View className="w-1.5" style={{ backgroundColor: subject.color_hex }} />

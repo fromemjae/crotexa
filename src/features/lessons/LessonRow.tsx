@@ -17,7 +17,6 @@ export function LessonRow({ lesson, index }: { lesson: LessonSummary; index: num
     <Link href={{ pathname: "/lesson/[id]", params: { id: lesson.id } }} asChild>
       <Pressable
         role="link"
-        accessibilityLabel={`Lesson ${index + 1}: ${lesson.title}. ${status.label}. ${meta}`}
         className="min-h-[64px] flex-row items-center gap-4 border-b border-hairline py-3.5 transition-colors duration-150 hover:bg-sunken/60 active:bg-sunken"
       >
         <Text variant="meta" tone="faint" className="w-6 text-right">

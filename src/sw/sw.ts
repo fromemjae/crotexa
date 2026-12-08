@@ -7,6 +7,7 @@
  * - Hashed build assets (/_expo/static/*), fonts and versioned parsers (/vendor/<pkg>-<ver>/,
  *   cached on first use so files can be read offline): cache first (immutable).
  * - Everything else same-origin: stale-while-revalidate.
+ * - Push: shows the notification and opens its screen on tap (texts: src/push/messages.ts).
  * - Cross-origin requests (Supabase, AI relays) are never cached here: data lives in IndexedDB.
  */
 export {};
@@ -89,4 +90,41 @@ self.addEventListener("fetch", (event: FetchEvent) => {
 
 self.addEventListener("message", (event: ExtendableMessageEvent) => {
   if (event.data === "SKIP_WAITING") void self.skipWaiting();
+});
+
+/** Only same-app paths are opened, whatever a push says. */
+function appUrl(path: unknown): string {
+  const safe = typeof path === "string" && /^\/(?!\/)/.test(path) ? path : "/";
+  return new URL(`${BASE}${safe}`, self.location.origin).href;
+}
+
+self.addEventListener("push", (event: PushEvent) => {
+  let data: { title?: string; body?: string; url?: string; tag?: string } = {};
+  try {
+    data = (event.data?.json() ?? {}) as typeof data;
+  } catch {
+    // Unreadable payload: still show something (iOS revokes permission for silent pushes).
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title ?? "Cortexa", {
+      body: data.body ?? "Open the app to keep studying.",
+      tag: data.tag,
+      icon: `${BASE}/icons/icon-192.png`,
+      data: { url: data.url ?? "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event: NotificationEvent) => {
+  event.notification.close();
+  const url = appUrl((event.notification.data as { url?: unknown } | null)?.url);
+  event.waitUntil(
+    (async () => {
+      const open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true }))[0];
+      if (!open) return void (await self.clients.openWindow(url));
+      // The app routes itself (no reload, so a running generation isn't interrupted).
+      open.postMessage({ type: "OPEN_URL", path: url.slice(self.location.origin.length + BASE.length) || "/" });
+      await open.focus().catch(() => undefined); // after the message, so a refused focus can't lose it
+    })(),
+  );
 });

@@ -13,3 +13,14 @@ export function registerServiceWorker(): void {
   if (document.readyState === "complete") void register();
   else window.addEventListener("load", () => void register(), { once: true });
 }
+
+/** A tapped notification asks the open app to show a screen (see src/sw/sw.ts). */
+export function onNotificationOpen(open: (path: string) => void): () => void {
+  if (Platform.OS !== "web" || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return () => undefined;
+  const onMessage = (e: MessageEvent) => {
+    const d = e.data as { type?: string; path?: string } | null;
+    if (d?.type === "OPEN_URL" && typeof d.path === "string" && /^\/(?!\/)/.test(d.path)) open(d.path);
+  };
+  navigator.serviceWorker.addEventListener("message", onMessage);
+  return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+}

@@ -1,4 +1,6 @@
-import { Plus } from "@/ui/icons";
+import { useRouter } from "expo-router";
+
+import { Plus, Search } from "@/ui/icons";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -12,6 +14,7 @@ import { Text } from "@/ui/Text";
 
 export default function SubjectsScreen() {
   const subjects = useSubjectSummaries();
+  const router = useRouter();
   const [creating, setCreating] = useState(false);
 
   return (
@@ -25,6 +28,10 @@ export default function SubjectsScreen() {
         </View>
         <Button label="New subject" icon={Plus} onPress={() => setCreating(true)} />
       </View>
+
+      {subjects?.length ? (
+        <Button label="Search your library" icon={Search} variant="secondary" className="mb-4 justify-start" onPress={() => router.push("/search")} />
+      ) : null}
 
       <View className="gap-3">
         {subjects?.length === 0 ? (

@@ -20,7 +20,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 function MeterRow({ m }: { m: Meter }) {
   const { colors } = useTheme();
   return (
-    <View className="gap-1.5" accessibilityLabel={`${m.label}: ${formatAmount(m.used, m.unit)} of ${formatAmount(m.cap, m.unit)}, ${pct(m.fraction)}${m.alert ? ", above the alert line" : ""}`}>
+    <View className="gap-1.5" role="group" accessibilityLabel={`${m.label}: ${formatAmount(m.used, m.unit)} of ${formatAmount(m.cap, m.unit)}, ${pct(m.fraction)}${m.alert ? ", above the alert line" : ""}`}>
       <View className="flex-row items-baseline justify-between gap-3">
         <View className="flex-1 flex-row items-center gap-1.5">
           {m.alert ? <TriangleAlert size={14} color={colors.warning} /> : null}

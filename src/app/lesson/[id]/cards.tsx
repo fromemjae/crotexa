@@ -142,9 +142,6 @@ export default function CardsScreen() {
         <View className="gap-5">
           <Pressable
             role="button"
-            accessibilityLabel="Flashcard"
-            accessibilityHint={flipped ? "Shows the question" : "Shows the answer"}
-            accessibilityValue={{ text: flipped ? `Answer: ${card.back_text}` : `Question: ${card.front_text}` }}
             onPress={() => setFlipped((f) => !f)}
             className="h-[380px] w-full"
           >

@@ -38,11 +38,14 @@ export async function claimLocalData(userId: string, database: CortexaDB = db): 
   return claimed;
 }
 
+/** Meta keys that belong to the account rather than the device. */
+const ACCOUNT_META = ["sync.", "seed.", "byok.", "gen.", "push.", "ready.", "onboarding."];
+
 /** Wipes every local copy of user data (sign-out). Theme and device settings survive. */
 export async function wipeLocalData(database: CortexaDB = db): Promise<void> {
   await database.transaction("rw", database.tables, async () => {
     for (const name of USER_TABLES) await database.table(name).clear();
     await database.outbox.clear();
-    await database.meta.filter((m) => m.key.startsWith("sync.") || m.key.startsWith("seed.") || m.key.startsWith("byok.")).delete();
+    await database.meta.filter((m) => ACCOUNT_META.some((p) => m.key.startsWith(p))).delete();
   });
 }

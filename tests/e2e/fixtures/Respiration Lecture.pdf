@@ -1,0 +1,76 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 460 >>
+stream
+BT /F2 22 Tf 60 740 Td (Chapter 4: Cellular Respiration) Tj ET
+BT /F2 15 Tf 60 700 Td (Glycolysis) Tj ET
+BT /F1 11 Tf 60 670 Td (Glycolysis is the first stage of cellular respiration.) Tj ET
+BT /F1 11 Tf 60 655 Td (It takes place in the cytoplasm and splits one glucose) Tj ET
+BT /F1 11 Tf 60 640 Td (molecule into two molecules of pyruvate, producing ATP.) Tj ET
+BT /F1 8 Tf 60 40 Td (BIO 101 Lecture Notes - Prof. Reyes) Tj ET
+BT /F1 8 Tf 520 40 Td (1) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 440 >>
+stream
+BT /F2 22 Tf 60 740 Td (The Krebs Cycle) Tj ET
+BT /F2 15 Tf 60 700 Td (Where it happens) Tj ET
+BT /F1 11 Tf 60 670 Td (The Krebs cycle occurs in the mitochondrial matrix.) Tj ET
+BT /F1 11 Tf 60 655 Td (Each turn releases carbon dioxide and produces NADH) Tj ET
+BT /F1 11 Tf 60 640 Td (and FADH2, which carry electrons to the next stage.) Tj ET
+BT /F1 8 Tf 60 40 Td (BIO 101 Lecture Notes - Prof. Reyes) Tj ET
+BT /F1 8 Tf 520 40 Td (2) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 466 >>
+stream
+BT /F2 22 Tf 60 740 Td (Electron Transport Chain) Tj ET
+BT /F2 15 Tf 60 700 Td (Oxidative phosphorylation) Tj ET
+BT /F1 11 Tf 60 670 Td (The electron transport chain is in the inner membrane.) Tj ET
+BT /F1 11 Tf 60 655 Td (Oxygen is the final electron acceptor and forms water.) Tj ET
+BT /F1 11 Tf 60 640 Td (Most of the ATP in respiration is made in this stage.) Tj ET
+BT /F1 8 Tf 60 40 Td (BIO 101 Lecture Notes - Prof. Reyes) Tj ET
+BT /F1 8 Tf 520 40 Td (3) Tj ET
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000197 00000 n 
+0000000272 00000 n 
+0000000408 00000 n 
+0000000919 00000 n 
+0000001055 00000 n 
+0000001546 00000 n 
+0000001683 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+2201
+%%EOF

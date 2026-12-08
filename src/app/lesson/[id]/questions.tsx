@@ -43,7 +43,7 @@ function QuestionRow({
   const { colors } = useTheme();
   return (
     <View className="border-b border-hairline py-4">
-      <Pressable role="button" aria-expanded={open} accessibilityLabel={`Question ${n}: ${q.prompt}. ${open ? "Hide" : "Show"} answer`} onPress={onToggle} className="gap-2">
+      <Pressable role="button" aria-expanded={open} onPress={onToggle} className="gap-2">
         <View className="flex-row items-center gap-2">
           <Text variant="meta" tone="faint">
             {String(n).padStart(2, "0")} · {TYPE_LABEL[q.question_type]}

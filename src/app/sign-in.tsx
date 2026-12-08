@@ -1,16 +1,18 @@
-import { useRouter } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { ArrowRight, KeyRound, Mail } from "@/ui/icons";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { APP, LIMITS } from "@/config/app";
+import { APP, LEGAL, LIMITS } from "@/config/app";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { sendOtp, signInWithPassword, signUpWithPassword, verifyOtp } from "@/features/auth/authService";
 import { TurnstileWidget, useTurnstile } from "@/features/auth/Turnstile";
+import { InAppBrowserBanner, isInAppBrowser } from "@/features/onboarding/InAppBrowserBanner";
 import { Button } from "@/ui/Button";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { TextField } from "@/ui/TextField";
+import { Toggle } from "@/ui/Toggle";
 
 type Step = "email" | "code" | "password";
 
@@ -29,7 +31,19 @@ export default function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const captcha = useTurnstile();
+
+  // This screen stays open to local users ("Sign in to sync"), so choosing local mode must leave it.
+  const openedSignedOut = useRef(state === "signed-out");
+  useEffect(() => {
+    if (state === "local" && openedSignedOut.current) router.replace("/");
+  }, [state, router]);
+
+  /** Consent before an account or local library is made (RA 10173). Signing in to an existing account with a password doesn't ask again. */
+  const requireConsent = () => {
+    if (!agreed) throw new Error("Turn on “I agree” first.");
+  };
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -46,6 +60,7 @@ export default function SignInScreen() {
 
   const requestCode = () =>
     run(async () => {
+      requireConsent(); // a code also creates an account for a new email
       if (!captcha.ready) throw new Error("Finish the security check first.");
       await sendOtp(email, captcha.token);
       setStep("code");
@@ -57,6 +72,7 @@ export default function SignInScreen() {
   const submitPassword = () =>
     run(async () => {
       if (creating) {
+        requireConsent();
         if (!captcha.ready) throw new Error("Finish the security check first.");
         const session = await signUpWithPassword(email, password, captcha.token);
         if (!session) {
@@ -72,6 +88,7 @@ export default function SignInScreen() {
   return (
     <Screen>
       <View className="w-full max-w-[420px] flex-1 justify-center gap-8 self-center py-10">
+        {isInAppBrowser() ? <InAppBrowserBanner /> : null}
         <View className="gap-3">
           <Text variant="meta" tone="accent">
             {APP.name}
@@ -99,6 +116,10 @@ export default function SignInScreen() {
               onSubmitEditing={step === "email" ? requestCode : undefined}
               error={step === "email" ? error : null}
             />
+          ) : null}
+
+          {step !== "code" ? (
+            <Toggle label={`I agree, and I'm ${LEGAL.minAge} or older`} hint="To the Terms of Use and Privacy Notice below." value={agreed} onChange={setAgreed} />
           ) : null}
 
           <TurnstileWidget t={captcha} />
@@ -188,12 +209,34 @@ export default function SignInScreen() {
           {state === "local" ? (
             <Button label="Back to my library" variant="secondary" onPress={() => router.back()} fullWidth />
           ) : (
-            <Button label="Use without an account" variant="secondary" onPress={() => void continueLocally()} fullWidth />
+            <Button
+              label="Use without an account"
+              variant="secondary"
+              fullWidth
+              onPress={() =>
+                void run(async () => {
+                  requireConsent();
+                  await continueLocally();
+                })
+              }
+            />
           )}
           <Text variant="caption" tone="muted">
-            By continuing you agree to the Terms and Privacy Notice (RA 10173). You must be 13 or older. We
-            store only what you add; you can export or delete it at any time.
+            AI uses free services that may keep the text you send them, so don&rsquo;t upload personal documents. You can export or
+            delete everything at any time.
           </Text>
+          <View className="flex-row gap-6">
+            <Link href="/terms" className="py-3">
+              <Text variant="label" tone="accent">
+                Terms of Use
+              </Text>
+            </Link>
+            <Link href="/privacy" className="py-3">
+              <Text variant="label" tone="accent">
+                Privacy Notice
+              </Text>
+            </Link>
+          </View>
         </View>
       </View>
     </Screen>

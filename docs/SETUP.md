@@ -1,4 +1,4 @@
-# Cortexa setup (Phases 1–2)
+# Cortexa setup
 
 Everything below is free and needs no credit card. The app already runs **without** any of it:
 with no Supabase keys it works fully on-device ("On this device" badge).
@@ -14,7 +14,7 @@ npm run check        # typecheck + lint + tests
 ## 2. Supabase (database + auth)
 
 1. Create a free project at supabase.com (no card). Region: Singapore is closest to Manila.
-2. **SQL Editor** → run the six files in `supabase/migrations/` **in filename order**. Already set up from an earlier phase? Run only the ones you haven't: `20261207000500_fsrs_learning_step.sql` (Phase 3: `flashcards.learning_steps` for the review scheduler) and `20261208000600_hardening.sql` (Phase 4: relay rate limits, the `ocr` job step, the admin usage page).
+2. **SQL Editor** → run the seven files in `supabase/migrations/` **in filename order**. Already set up from an earlier phase? Run only the ones you haven't: `20261207000500_fsrs_learning_step.sql` (Phase 3: `flashcards.learning_steps` for the review scheduler) and `20261208000600_hardening.sql` (Phase 4: relay rate limits, the `ocr` job step, the admin usage page) and `20261209000700_launch.sql` (Phase 5: web push, account deletion, answer archiving).
    (Or, with the Supabase CLI: `supabase link` then `supabase db push`.)
 3. **Authentication → Sign In / Providers → Email**: keep Email enabled, turn on "Confirm email".
 4. **Authentication → Emails → Templates → Magic Link** (also used for OTP): make sure the body
@@ -43,7 +43,7 @@ npm run check        # typecheck + lint + tests
 | :--- | :--- |
 | `keepalive.yml` (daily) | the two `EXPO_PUBLIC_SUPABASE_*` variables |
 | `backup.yml` (weekly, encrypted, 4 copies kept) | secrets `SUPABASE_DB_URL` (Session pooler URI), `BACKUP_PASSPHRASE` (store it somewhere safe too: without it backups can't be opened) |
-| `usage-alert.yml` (daily, issue at ≥ 80%) | secret `SUPABASE_DB_URL` |
+| `usage-alert.yml` (daily, issue at ≥ 80%; archives quiz answers older than 180 days if the database is that full) | secret `SUPABASE_DB_URL` |
 
 Run each once from the Actions tab ("Run workflow") to confirm.
 
@@ -140,7 +140,38 @@ raw IPs are never stored), set in `src/config/relay.ts`. Redeploy both relays af
 values: it allows exactly Supabase, both relays, Gemini (for BYOK) and any monitoring / Turnstile
 host you configured. If you add a new service, rebuild; don't edit `_headers` by hand.
 
-## 7. Test on a real iPhone
+## 7. Notifications and launch (Phase 5)
+
+**Web push (optional, free, no push service account).** The Cloudflare Worker that hosts the backup
+relay also sends notifications, every 5 minutes, from its free cron trigger.
+
+1. `npm run push:keys` prints a key pair. Make it once: new keys unsubscribe every phone.
+2. Public key: `EXPO_PUBLIC_VAPID_PUBLIC_KEY` in `.env` **and** the GitHub repository variables.
+3. Worker secrets:
+   ```bash
+   for s in VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT; do
+     npx wrangler secret put $s --config workers/ai-relay/wrangler.toml; done
+   npm run relay:deploy:worker
+   ```
+   `VAPID_SUBJECT` is `mailto:` plus your address, or your site's https URL. `SUPABASE_URL` and
+   `SUPABASE_SERVICE_ROLE_KEY` must be set on the Worker too (§5).
+4. Check: `npx wrangler tail --config workers/ai-relay/wrangler.toml` shows a `push_run` line every
+   5 minutes. `"skipped"` means a secret is missing.
+
+Each run notifies up to 20 students on up to 2 devices (Workers Free allows 50 outgoing requests per
+run), so about 240 students an hour; later ones wait for the next run, up to 3 hours. Change the numbers
+in `src/config/push.ts`.
+
+**Privacy contact (do this before sharing the link).** Set `EXPO_PUBLIC_PRIVACY_CONTACT` to an email
+address you read, in `.env` and the GitHub variables. It appears in the Privacy Notice and Terms.
+
+**End-to-end tests.** `npx playwright install webkit` once, then `npm run e2e`. They build the app into
+`dist-e2e/` against a fake backend on this machine and never touch your real project.
+
+**Launch:** [BETA.md](BETA.md) (checklists, capacity, the message to send) and
+[FALLBACK_DRILL.md](FALLBACK_DRILL.md) (before every release).
+
+## 8. Test on a real iPhone
 
 1. Open the Cloudflare Pages URL in **Safari** → Share → **Add to Home Screen**.
 2. Open from the Home Screen: no browser bars, status bar matches the theme.

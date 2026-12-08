@@ -5,13 +5,14 @@ import { View } from "react-native";
 
 import { db } from "@/data/local/db";
 import type { Reviewer } from "@/data/types";
+import { printReviewer, saveReviewerFile } from "@/features/lessons/exportReviewer";
 import { useLessonData } from "@/features/lessons/useLessonData";
 import { FlagSheet } from "@/features/study/FlagSheet";
 import { editReviewer } from "@/features/study/itemActions";
 import { Button } from "@/ui/Button";
 import { EmptyState } from "@/ui/EmptyState";
 import { IconButton } from "@/ui/IconButton";
-import { Flag, Pencil } from "@/ui/icons";
+import { Download, Flag, Pencil, Printer, Share } from "@/ui/icons";
 import { Markdown } from "@/ui/Markdown";
 import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
@@ -25,6 +26,7 @@ export default function ReviewerScreen() {
   const data = useLessonData(id);
   const [editing, setEditing] = useState(false);
   const [flagging, setFlagging] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const chunks = useLiveQuery(async () => {
     if (!data || data.reviewer) return [];
     const all = [];
@@ -44,6 +46,7 @@ export default function ReviewerScreen() {
           actions={
             reviewer ? (
               <>
+                <IconButton icon={Share} label="Export reviewer" onPress={() => setExporting(true)} />
                 <IconButton icon={Pencil} label="Edit reviewer" onPress={() => setEditing(true)} />
                 <IconButton icon={Flag} label="Report a problem with this reviewer" tone="muted" onPress={() => setFlagging(true)} />
               </>
@@ -102,6 +105,32 @@ export default function ReviewerScreen() {
 
       {reviewer ? (
         <>
+          <Sheet open={exporting} onClose={() => setExporting(false)} title="Export reviewer">
+            <View className="gap-2">
+              <Button
+                label="Print or save as PDF"
+                icon={Printer}
+                fullWidth
+                onPress={() => {
+                  setExporting(false);
+                  printReviewer(lesson.title, reviewer);
+                }}
+              />
+              <Button
+                label="Save as Markdown"
+                icon={Download}
+                variant="secondary"
+                fullWidth
+                onPress={() => {
+                  setExporting(false);
+                  void saveReviewerFile(lesson.title, reviewer);
+                }}
+              />
+            </View>
+            <Text variant="caption" tone="muted">
+              To get a PDF on iPhone: choose Print, pinch the preview open, then Share and Save to Files.
+            </Text>
+          </Sheet>
           <ReviewerEditor open={editing} onClose={() => setEditing(false)} reviewer={reviewer} />
           <FlagSheet open={flagging} onClose={() => setFlagging(false)} itemType="reviewer" itemId={reviewer.id} />
         </>

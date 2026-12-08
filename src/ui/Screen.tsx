@@ -25,7 +25,8 @@ export function Screen({
     <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       {header}
       {scroll ? (
-        <ScrollView className="flex-1" contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        // tabIndex: keyboard users can scroll screens that are only text (WCAG 2.1.1).
+        <ScrollView tabIndex={0} className="cx-scroll flex-1" contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
           {body}
         </ScrollView>
       ) : (

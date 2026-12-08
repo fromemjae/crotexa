@@ -28,7 +28,8 @@ export function supabaseAdmin(url: string, serviceKey: string, fetchFn: typeof f
     },
     async rpc<T>(fn: string, args: Record<string, unknown>) {
       const res = await check(await fetchFn(`${base}/rest/v1/rpc/${fn}`, { method: "POST", headers, body: JSON.stringify(args) }), fn);
-      return (await res.json()) as T;
+      const text = await res.text(); // functions that return void answer 204 with no body
+      return (text ? JSON.parse(text) : null) as T;
     },
     async insert(table, row) {
       await check(

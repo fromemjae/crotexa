@@ -5,7 +5,8 @@
 #   Variables: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY (public by design),
 #              EXPO_PUBLIC_RELAY_PRIMARY_URL, EXPO_PUBLIC_RELAY_BACKUP_URL, CF_PAGES_PROJECT
 #   Optional (Phase 4): EXPO_PUBLIC_SENTRY_DSN, EXPO_PUBLIC_POSTHOG_KEY, EXPO_PUBLIC_POSTHOG_HOST,
-#              EXPO_PUBLIC_TURNSTILE_SITE_KEY. The build's CSP allows exactly these hosts.
+#              EXPO_PUBLIC_TURNSTILE_SITE_KEY, EXPO_PUBLIC_VAPID_PUBLIC_KEY (web push),
+#              EXPO_PUBLIC_PRIVACY_CONTACT (email in the Privacy Notice). The build's CSP allows exactly these hosts.
 #   Secrets:   CLOUDFLARE_API_TOKEN (Pages:Edit), CLOUDFLARE_ACCOUNT_ID
 # GitHub Pages: Settings → Pages → Source: "GitHub Actions".
 name: Deploy
@@ -31,6 +32,8 @@ env:
   EXPO_PUBLIC_POSTHOG_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_KEY }}
   EXPO_PUBLIC_POSTHOG_HOST: ${{ vars.EXPO_PUBLIC_POSTHOG_HOST }}
   EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.EXPO_PUBLIC_TURNSTILE_SITE_KEY }}
+  EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY }}
+  EXPO_PUBLIC_PRIVACY_CONTACT: ${{ vars.EXPO_PUBLIC_PRIVACY_CONTACT }}
 
 jobs:
   cloudflare-pages:

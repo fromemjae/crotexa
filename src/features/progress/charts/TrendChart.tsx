@@ -39,7 +39,7 @@ export function TrendChart({ points, height = 140 }: { points: TrendPoint[]; hei
 
   return (
     <View className="gap-2">
-      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityLabel={`Quiz scores, oldest to newest: ${points.map((q) => `${Math.round(q.pct * 100)}%`).join(", ")}`}>
+      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} role="group" accessibilityLabel={`Quiz scores, oldest to newest: ${points.map((q) => `${Math.round(q.pct * 100)}%`).join(", ")}`}>
         <Svg width={width} height={height}>
           {[0, 0.5, 0.75, 1].map((g) => (
             <Line key={g} x1={pad.l} x2={width - pad.r} y1={y(g)} y2={y(g)} stroke={colors.hairline} strokeWidth={1} />
@@ -62,6 +62,7 @@ export function TrendChart({ points, height = 140 }: { points: TrendPoint[]; hei
           {points.map((q, i) => (
             <Pressable
               key={q.at}
+              role="img"
               accessibilityLabel={`${MODE_LABEL[q.mode]}, ${new Date(q.at).toLocaleDateString()}: ${Math.round(q.pct * 100)}%`}
               onHoverIn={() => setActive(i)}
               onHoverOut={() => setActive(null)}

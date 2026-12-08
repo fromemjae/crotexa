@@ -3,6 +3,7 @@ import { Play, Plus } from "@/ui/icons";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { GettingStarted } from "@/features/onboarding/GettingStarted";
 import { StatusBanners } from "@/features/shell/StatusBanners";
 import { SyncBadge } from "@/features/shell/SyncBadge";
 import { SubjectCard } from "@/features/subjects/SubjectCard";
@@ -42,7 +43,7 @@ export default function TodayScreen() {
       <View className="mt-6 gap-4">
         <StatusBanners />
 
-        <Card className="flex-row items-end justify-between p-5">
+        <Card className="flex-row flex-wrap items-end justify-between gap-3 p-5">
           <View className="gap-1">
             <Text variant="meta" tone="muted">
               Cards due today
@@ -64,6 +65,8 @@ export default function TodayScreen() {
             </Text>
           )}
         </Card>
+
+        <GettingStarted />
       </View>
 
       <View className="mt-10 flex-row items-end justify-between">

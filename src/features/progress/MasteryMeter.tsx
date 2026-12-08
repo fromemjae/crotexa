@@ -27,7 +27,7 @@ export function MasteryMeter({ value, label = "Mastery", compact = false }: { va
     );
   }
   return (
-    <View className="gap-1.5" accessibilityLabel={`${label} ${formatPct(value)}`}>
+    <View className="gap-1.5" role="group" accessibilityLabel={`${label} ${formatPct(value)}`}>
       <View className="flex-row items-baseline justify-between gap-3">
         <Text variant="meta" tone="muted">
           {label}

@@ -16,6 +16,10 @@ export const env = {
   posthogHost: read(process.env.EXPO_PUBLIC_POSTHOG_HOST),
   /** Optional: Cloudflare Turnstile site key; the secret goes in Supabase Auth → Bot protection. */
   turnstileSiteKey: read(process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY),
+  /** Optional (Phase 5): web push public key (npm run push:keys). Unset → reminders are hidden. */
+  vapidPublicKey: read(process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY),
+  /** Who answers privacy requests (an email address), shown in the Privacy Notice. */
+  privacyContact: read(process.env.EXPO_PUBLIC_PRIVACY_CONTACT),
 } as const;
 
 /** False until Supabase keys are set: the app then runs fully local (no account, no sync). */

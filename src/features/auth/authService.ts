@@ -1,6 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 
-import { LIMITS } from "@/config/app";
+import { LEGAL, LIMITS } from "@/config/app";
 import { supabase } from "@/data/remote/supabase";
 
 /**
@@ -29,11 +29,14 @@ export function normaliseEmail(email: string): string {
   return e;
 }
 
+/** Saved with a new account: which Terms and Privacy Notice the student accepted, and when (RA 10173). */
+const consent = () => ({ consent_version: LEGAL.version, consent_at: new Date().toISOString() });
+
 /** `captchaToken`: the Turnstile token when bot protection is on (plan §13). */
 export async function sendOtp(email: string, captchaToken?: string | null): Promise<void> {
   const { error } = await requireClient().auth.signInWithOtp({
     email: normaliseEmail(email),
-    options: { shouldCreateUser: true, ...(captchaToken ? { captchaToken } : {}) },
+    options: { shouldCreateUser: true, data: consent(), ...(captchaToken ? { captchaToken } : {}) },
   });
   if (error) throw new Error(friendly(error.message));
 }
@@ -54,7 +57,7 @@ export async function signInWithPassword(email: string, password: string, captch
 
 export async function signUpWithPassword(email: string, password: string, captchaToken?: string | null): Promise<Session | null> {
   if (password.length < LIMITS.passwordMin) throw new Error(`Use at least ${LIMITS.passwordMin} characters.`);
-  const { data, error } = await requireClient().auth.signUp({ email: normaliseEmail(email), password, ...(captchaToken ? { options: { captchaToken } } : {}) });
+  const { data, error } = await requireClient().auth.signUp({ email: normaliseEmail(email), password, options: { data: consent(), ...(captchaToken ? { captchaToken } : {}) } });
   if (error) throw new Error(friendly(error.message));
   return data.session; // null when email confirmation is required
 }

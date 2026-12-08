@@ -6,6 +6,7 @@ import { questionCounts } from "@/llm/counts";
 import type { Call1Output, FlashcardItem, QuestionItem } from "@/llm/schemas";
 import { onReconnect } from "@/lib/platform/network";
 
+import { announceReady } from "../push/push";
 import { telemetry } from "../shell/telemetry";
 
 import { BASIC_MESSAGE, buildBasicContent } from "./basicMode";
@@ -75,6 +76,7 @@ async function runJobInner(job: GenJob): Promise<GenerationOutcome> {
     usedByok ||= itemsSource === "byok";
     await removeJob(lesson.id);
     await patchRow<Lesson>("lessons", lesson.id, { status: "ready", error_message: null, generation_mode: usedByok ? "byok" : "ai" });
+    await announceReady(lesson).catch(() => undefined);
     return "ready";
   } catch (e) {
     return handleFailure(lesson, { ...job, subtopics, attempts: job.attempts + 1 }, e);

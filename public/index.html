@@ -19,6 +19,8 @@
           var p = localStorage.getItem("cortexa.theme") || "system";
           var dark = p === "dark" || (p === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) document.documentElement.classList.add("dark");
+          var z = { large: "large", larger: "larger" }[localStorage.getItem("cortexa.textSize")];
+          if (z) document.documentElement.setAttribute("data-text", z);
         } catch (e) {}
       })();
     </script>

@@ -14,4 +14,5 @@ Cortexa: Expo SDK 58 (React Native Web) PWA, web-first. Plan of record: `cortexa
 
 ## Before declaring done
 
-`npm run check` (typecheck + lint + tests) and `npm run build:web`.
+`npm run check` (typecheck + lint + tests) and `npm run build:web`. After UI or flow changes also `npm run e2e`
+(Playwright on WebKit, incl. axe accessibility checks).

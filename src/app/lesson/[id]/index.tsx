@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import type { ComponentType } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { deleteLesson } from "@/data/repos/lessons";
@@ -10,6 +10,8 @@ import { LESSON_STATUS } from "@/features/lessons/lessonStatus";
 import { useLessonData } from "@/features/lessons/useLessonData";
 import { MasteryMeter } from "@/features/progress/MasteryMeter";
 import { useSubjectStats } from "@/features/progress/useStats";
+import { PushOptIn } from "@/features/push/PushOptIn";
+import { markReadySeen } from "@/features/push/push";
 import { QuizSetupSheet } from "@/features/quiz/QuizSetupSheet";
 import { useTheme } from "@/theme/ThemeProvider";
 import { PressableCard } from "@/ui/Card";
@@ -37,6 +39,10 @@ export default function LessonScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
   const stats = useSubjectStats(data?.lesson.subject_id);
+  const lessonStatus = data?.lesson.status;
+  useEffect(() => {
+    if (lessonStatus === "ready") void markReadySeen(id);
+  }, [id, lessonStatus]);
 
   if (data === null) {
     return (
@@ -110,6 +116,7 @@ export default function LessonScreen() {
 
       <View className="gap-6">
         <GenerationPanel lesson={lesson} hasSource={sources.length > 0} />
+        {sources.some((s) => s.file_hash) ? <PushOptIn /> : null}
 
         {cards.length || quizzable ? (
           <View className="gap-4 rounded-lg border border-hairline bg-surface p-5">
@@ -137,7 +144,7 @@ export default function LessonScreen() {
           {rows
             .filter((r) => r.show)
             .map((r) => (
-              <PressableCard key={r.title} accessibilityLabel={`${r.title}, ${r.meta}`} onPress={() => router.push(r.href)} className="min-h-[72px] flex-row items-center gap-4 px-4 py-4">
+              <PressableCard key={r.title} onPress={() => router.push(r.href)} className="min-h-[72px] flex-row items-center gap-4 px-4 py-4">
                 <r.icon size={22} color={colors.accent} strokeWidth={1.5} />
                 <View className="flex-1 gap-0.5">
                   <Text variant="heading" className="font-serif-medium text-[20px]">

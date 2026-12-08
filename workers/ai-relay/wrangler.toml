@@ -1,7 +1,9 @@
-# Cloudflare Worker: backup AI relay (Workers Free plan, no card needed).
+# Cloudflare Worker: backup AI relay + web push sender (Workers Free plan, no card needed).
 # Secrets (wrangler secret put <NAME> --config workers/ai-relay/wrangler.toml):
 #   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY, GROQ_API_KEY,
 #   OPENROUTER_API_KEY, CF_ACCOUNT_ID, CF_AI_TOKEN
+#   Web push: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (npm run push:keys) and VAPID_SUBJECT
+#   ("mailto:you@example.com" or your site's https URL; push services use it to reach you).
 name = "cortexa-ai-relay"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
@@ -10,6 +12,10 @@ workers_dev = true
 [vars]
 # Comma-separated app origins (primary + backup hosting). Add http://localhost:8081 for dev.
 ALLOWED_ORIGINS = "https://cortexa.pages.dev"
+
+[triggers]
+# Web push run; batch size and reminder window are in src/config/push.ts.
+crons = ["*/5 * * * *"]
 
 [observability]
 enabled = true

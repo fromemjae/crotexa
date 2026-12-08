@@ -36,13 +36,10 @@ export function Heatmap({ lessons }: { lessons: LessonStats[] }) {
               const key = `${l.lesson.id}:${c.subtopic}`;
               const bin = c.accuracy ? masteryBin(c.accuracy.accuracy) : null;
               const pct = c.accuracy ? `${Math.round(c.accuracy.accuracy * 100)}%` : "–";
-              const label = c.accuracy
-                ? `${c.subtopic}: ${pct} correct over ${c.accuracy.answers} answers${c.weak ? ", weak topic" : ""}`
-                : `${c.subtopic}: no answers yet`;
               return (
                 <Pressable
                   key={key}
-                  accessibilityLabel={label}
+                  role="button"
                   onHoverIn={() => setActive(key)}
                   onHoverOut={() => setActive((a) => (a === key ? null : a))}
                   onFocus={() => setActive(key)}
@@ -76,7 +73,7 @@ export function Heatmap({ lessons }: { lessons: LessonStats[] }) {
         ) : null}
       </View>
 
-      <View className="flex-row items-center gap-2" accessibilityLabel="Colour key: lighter is lower accuracy, darker is higher">
+      <View className="flex-row items-center gap-2" role="group" accessibilityLabel="Colour key: lighter is lower accuracy, darker is higher">
         <Text variant="meta" tone="muted">
           Accuracy
         </Text>

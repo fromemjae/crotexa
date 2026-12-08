@@ -9,6 +9,8 @@ import { seedSampleSubjectIfEmpty } from "@/data/seed/sampleSubject";
 import { setCurrentUserId } from "@/data/session";
 import { startSync, stopSync, syncNow } from "@/data/sync/syncController";
 
+import { disablePush, refreshPush } from "../push/push";
+import { deleteAccountRemote } from "./deleteAccount";
 import { signOutRemote } from "./authService";
 
 /**
@@ -27,6 +29,8 @@ type AuthContextValue = {
   email: string | null;
   continueLocally: () => Promise<void>;
   signOut: () => Promise<{ unsynced: number }>;
+  /** Deletes the account (if signed in) and everything on this device. Throws if the server can't be reached. */
+  deleteEverything: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -42,6 +46,7 @@ async function enterSignedIn(session: Session) {
   await setMeta(LOCAL_MODE_KEY, false);
   await startSync();
   await seedSampleSubjectIfEmpty(); // after the first pull, so an existing library isn't duplicated
+  void refreshPush();
 }
 
 async function enterLocal() {
@@ -95,9 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState("local");
   }, []);
 
-  const signOut = useCallback(async () => {
-    await syncNow(); // last chance to upload queued changes
-    const unsynced = await db.outbox.count();
+  /** Back to a clean device: nothing of the student's stays. */
+  const leave = useCallback(async () => {
     stopSync();
     await signOutRemote();
     await wipeLocalData();
@@ -106,12 +110,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     enteredUserId = null;
     setSession(null);
     setState(isBackendConfigured ? "signed-out" : "local");
-    return { unsynced };
   }, []);
 
+  const signOut = useCallback(async () => {
+    await syncNow(); // last chance to upload queued changes
+    const unsynced = await db.outbox.count();
+    await disablePush().catch(() => undefined); // the next person on this phone must not get your reminders
+    await leave();
+    return { unsynced };
+  }, [leave]);
+
+  const userId = session?.user.id ?? null;
+  const deleteEverything = useCallback(async () => {
+    if (userId) await deleteAccountRemote(userId); // throws before anything local is touched
+    await disablePush().catch(() => undefined);
+    await leave();
+  }, [leave, userId]);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ state, session, email: session?.user.email ?? null, continueLocally, signOut }),
-    [state, session, continueLocally, signOut],
+    () => ({ state, session, email: session?.user.email ?? null, continueLocally, signOut, deleteEverything }),
+    [state, session, continueLocally, signOut, deleteEverything],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

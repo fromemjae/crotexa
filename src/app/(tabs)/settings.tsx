@@ -1,6 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useRouter } from "expo-router";
-import { ChartColumn, LogIn, LogOut, RefreshCw } from "@/ui/icons";
+import { ChartColumn, FileText, LogIn, LogOut, RefreshCw } from "@/ui/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
@@ -11,10 +11,14 @@ import { syncNow } from "@/data/sync/syncController";
 import { syncStatus } from "@/data/sync/syncStatus";
 import { useIsAdmin } from "@/features/admin/useAdmin";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { BackupSection, DeleteSection } from "@/features/backup/DataSections";
 import { ByokSection } from "@/features/byok/ByokSection";
+import { InstallRow } from "@/features/onboarding/InstallGuide";
+import { NotificationsSection } from "@/features/push/NotificationsSection";
 import { SyncBadge } from "@/features/shell/SyncBadge";
 import { loadTelemetrySetting, setTelemetrySetting } from "@/features/shell/telemetry";
 import { relativeTime } from "@/lib/time";
+import { readTextSize, setTextSize, type TextSize } from "@/theme/textSize";
 import { useTheme, type ThemePreference } from "@/theme/ThemeProvider";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -77,6 +81,7 @@ export default function SettingsScreen() {
   const { lastSyncedAt, pending } = syncStatus.use();
   const router = useRouter();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [textSize, setSize] = useState<TextSize>(readTextSize);
   const isAdmin = useIsAdmin();
   const [syncing, setSyncing] = useState(false);
   const persistence = useLiveQuery(() => getMeta<string>("device.storagePersistence", "unsupported"), []);
@@ -106,6 +111,12 @@ export default function SettingsScreen() {
         )}
       </Section>
 
+      <InstallRow />
+
+      <Section title="Notifications">
+        <NotificationsSection />
+      </Section>
+
       <Section title="Your own free AI key">
         <ByokSection />
       </Section>
@@ -119,6 +130,20 @@ export default function SettingsScreen() {
             { value: "system", label: "System" },
             { value: "light", label: "Paper" },
             { value: "dark", label: "Slate" },
+          ]}
+        />
+        <Text variant="label">Text size</Text>
+        <SegmentedControl<TextSize>
+          label="Text size"
+          value={textSize}
+          onChange={(v) => {
+            setSize(v);
+            setTextSize(v);
+          }}
+          options={[
+            { value: "standard", label: "Standard" },
+            { value: "large", label: "Large" },
+            { value: "larger", label: "Larger" },
           ]}
         />
       </Section>
@@ -146,8 +171,20 @@ export default function SettingsScreen() {
         ) : null}
       </Section>
 
+      <Section title="Backup">
+        <BackupSection />
+      </Section>
+
       <Section title="Privacy">
         <TelemetryToggle />
+        <View className="flex-row flex-wrap gap-2">
+          <Button label="Privacy Notice" icon={FileText} variant="secondary" onPress={() => router.push("/privacy")} />
+          <Button label="Terms of Use" icon={FileText} variant="secondary" onPress={() => router.push("/terms")} />
+        </View>
+      </Section>
+
+      <Section title={state === "signed-in" ? "Delete account" : "Delete data"}>
+        <DeleteSection />
       </Section>
 
       {isAdmin ? (

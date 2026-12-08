@@ -58,7 +58,7 @@ const subject = (id: string, user: string, title = "S", updated = "2026-12-01T00
   `insert into public.subjects (id, user_id, title, updated_at) values ('${id}', '${user}', '${title}', '${updated}')`;
 
 describe("schema", () => {
-  it("creates the 18 plan tables plus sync_tombstones and relay_rate_limits, all with RLS forced", async () => {
+  it("creates the 18 plan tables plus the helper tables, all with RLS forced", async () => {
     const rows = (
       await pg.query<{ relname: string; relrowsecurity: boolean; relforcerowsecurity: boolean }>(
         `select relname, relrowsecurity, relforcerowsecurity from pg_class
@@ -68,7 +68,7 @@ describe("schema", () => {
     expect(rows.map((r) => r.relname)).toEqual(
       [
         "client_errors", "events", "flags", "flashcard_reviews", "flashcards", "generation_jobs", "lessons",
-        "profiles", "provider_usage", "push_subscriptions", "questions", "quiz_attempt_answers", "quiz_attempts",
+        "profiles", "provider_usage", "push_log", "push_subscriptions", "questions", "quiz_answer_archive", "quiz_attempt_answers", "quiz_attempts",
         "relay_rate_limits", "reviewers", "source_chunks", "sources", "subjects", "sync_tombstones", "user_daily_usage",
       ].sort(),
     );
@@ -319,5 +319,114 @@ describe("Phase 4 hardening (0006)", () => {
       }
     }
     expect(withForeignRows).toBeGreaterThanOrEqual(14); // the sweep really had other users' data to hide
+  });
+});
+
+describe("Phase 5 launch (0007)", () => {
+  const P = "f0000000-0000-4000-8000-00000000000a";
+  const Q = "f0000000-0000-4000-8000-00000000000b";
+  const uid = (n: number) => `f1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  type Claimed = { user_id: string; kind: string; count: number; lesson_id?: string; subscriptions: { endpoint: string }[] };
+  const claim = async () => (await asService<{ c: Claimed[] }>("select public.claim_due_pushes(20, 2, 180, 20, 200) as c"))[0]!.c;
+
+  beforeAll(async () => {
+    await pg.exec(`insert into auth.users (id, email) values ('${P}', 'p@x.test'), ('${Q}', 'q@x.test');`);
+    await as(P, subject(uid(1), P));
+    await as(P, `insert into public.lessons (id, user_id, subject_id, title, status) values ('${uid(2)}', '${P}', '${uid(1)}', 'L', 'ready')`);
+    for (let i = 0; i < 25; i++) await as(P, `insert into public.flashcards (id, user_id, lesson_id, front_text, back_text) values ('${uid(100 + i)}', '${P}', '${uid(2)}', 'f', 'b')`);
+  });
+
+  it("gives one browser to one student and keeps the newest devices", async () => {
+    const reg = (u: string, e: string) => as(u, `select public.register_push('https://fcm.googleapis.com/${e}', 'k', 'a', 2)`);
+    await reg(Q, "shared");
+    await reg(P, "shared"); // the same phone, now used by P
+    expect(await as(Q, "select endpoint from public.push_subscriptions")).toEqual([]);
+    await reg(P, "two");
+    await reg(P, "three");
+    expect((await as(P, "select endpoint from public.push_subscriptions order by endpoint")).map((r) => r.endpoint)).toEqual(["https://fcm.googleapis.com/three", "https://fcm.googleapis.com/two"]);
+    await expect(as(P, "select public.register_push('http://plain.test/x', 'k', 'a', 2)")).rejects.toThrow(/push_subscriptions_https/);
+  });
+
+  it("claims a due reminder once per local day, counting like the app's queue", async () => {
+    expect(await claim()).toEqual([]); // no reminder time set
+    // Reminder a minute ago in the student's own zone (skips the first minute after midnight).
+    await pg.exec(`update public.profiles set timezone = 'UTC', updated_at = now(),
+      daily_reminder_time = greatest(time '00:00', ((now() at time zone 'UTC') - interval '1 minute')::time) where id = '${P}'`);
+    const first = await claim();
+    expect(first).toHaveLength(1);
+    expect(first[0]).toMatchObject({ user_id: P, kind: "reminder", count: 20 }); // 25 new cards, 20 a day
+    expect(first[0]!.subscriptions).toHaveLength(2);
+    expect(await claim()).toEqual([]); // already sent today
+  });
+
+  it("stays silent when nothing is due, and a bad time zone never breaks the run", async () => {
+    await pg.exec(`delete from public.push_log; update public.flashcards set flagged = true, updated_at = now() where user_id = '${P}';`);
+    expect(await claim()).toEqual([]);
+    await pg.exec(`delete from public.push_log; update public.flashcards set flagged = false, updated_at = now() where user_id = '${P}';`);
+    await as(Q, `select public.register_push('https://fcm.googleapis.com/q', 'k', 'a', 5)`);
+    await pg.exec(`update public.profiles set timezone = 'Not/AZone', daily_reminder_time = '00:00', updated_at = now() where id = '${Q}'`);
+    expect((await claim()).map((c) => c.user_id)).toEqual([P]);
+  });
+
+  it("tells a student when a lesson queued yesterday can finish (daytime only)", async () => {
+    await pg.exec("delete from public.push_log;");
+    // Pick a zone where it is 10:00-11:00 now, so the daytime rule holds whenever this runs.
+    const h = Number((await pg.query<{ h: number }>("select extract(hour from now() at time zone 'utc')::int as h")).rows[0]!.h);
+    const offset = ((10 - h + 36) % 24) - 12; // -12..+11
+    const zone = `Etc/GMT${offset === 0 ? "" : offset > 0 ? `-${offset}` : `+${-offset}`}`; // Etc signs are inverted
+    await pg.exec(`update public.profiles set timezone = '${zone}', daily_reminder_time = null, updated_at = now() where id = '${P}'`);
+    await pg.query(`insert into public.lessons (id, user_id, subject_id, title, status, updated_at) values ('${uid(3)}', '${P}', '${uid(1)}', 'Queued', 'queued', now() - interval '25 hours')`);
+    expect(await claim()).toMatchObject([{ user_id: P, kind: "ai_ready", count: 1, lesson_id: uid(3) }]);
+    expect(await claim()).toEqual([]);
+  });
+
+  it("keeps the push and archive functions away from students", async () => {
+    await expect(as(P, "select public.claim_due_pushes(1, 1, 1, 1, 1)")).rejects.toThrow(/permission denied/);
+    await expect(as(P, "select public.delete_push_subscriptions(array[]::uuid[])")).rejects.toThrow(/permission denied/);
+    await expect(as(P, "select public.archive_old_answers(180)")).rejects.toThrow(/permission denied/);
+    await expect(as(P, "select * from public.push_log")).rejects.toThrow(/permission denied/);
+  });
+
+  it("archives old answers into summary rows without telling phones to delete them", async () => {
+    await as(P, `insert into public.questions (id, user_id, lesson_id, question_type, prompt, correct_answer) values ('${uid(4)}', '${P}', '${uid(2)}', 'mcq', 'p', 'a')`);
+    await as(P, `insert into public.quiz_attempts (id, user_id, subject_id, mode) values ('${uid(5)}', '${P}', '${uid(1)}', 'lesson_instant')`);
+    const answer = (n: number, ok: boolean, days: number) => as(P, `insert into public.quiz_attempt_answers (id, user_id, attempt_id, question_id, is_correct, created_at) values ('${uid(n)}', '${P}', '${uid(5)}', '${uid(4)}', ${ok}, now() - interval '${days} days')`);
+    await answer(10, true, 400);
+    await answer(11, false, 300);
+    await answer(12, true, 2);
+    const stones = async () => Number((await pg.query<{ n: number }>(`select count(*)::int as n from public.sync_tombstones where user_id = '${P}'`)).rows[0]!.n);
+    const before = await stones();
+    expect((await asService<{ n: number }>("select public.archive_old_answers(180) as n"))[0]!.n).toBe(2);
+    expect(await stones()).toBe(before);
+    expect((await as(P, "select answers, correct from public.quiz_answer_archive"))[0]).toEqual({ answers: 2, correct: 1 });
+    expect(await as(P, "select id from public.quiz_attempt_answers")).toEqual([{ id: uid(12) }]);
+    expect(await as(Q, "select * from public.quiz_answer_archive")).toEqual([]);
+    await expect(asService("select public.archive_old_answers(5)")).rejects.toThrow(/refusing/);
+  });
+
+  it("clears the deleted marker when a backup restores the row", async () => {
+    await as(P, subject(uid(20), P, "Restored"));
+    await as(P, `delete from public.subjects where id = '${uid(20)}'`);
+    const stone = () => as(P, `select 1 from public.sync_tombstones where row_id = '${uid(20)}'`);
+    expect(await stone()).toHaveLength(1);
+    await as(P, subject(uid(20), P, "Restored"));
+    expect(await stone()).toHaveLength(0);
+  });
+
+  it("deletes the whole account, but only after stored files are gone", async () => {
+    await as(P, `insert into storage.objects (bucket_id, name) values ('originals', '${P}/s.pdf')`);
+    await expect(as(P, "select public.delete_my_account()")).rejects.toThrow(/stored files remain/);
+    await as(P, `delete from storage.objects where bucket_id = 'originals' and name = '${P}/s.pdf'`);
+    await as(P, "select public.delete_my_account()");
+    expect((await pg.query(`select 1 from auth.users where id = '${P}'`)).rows).toHaveLength(0);
+    const tables = (await pg.query<{ t: string }>("select table_name as t from information_schema.columns where table_schema = 'public' and column_name = 'user_id'")).rows;
+    for (const { t } of tables) expect({ t, rows: (await pg.query(`select 1 from public.${t} where user_id = '${P}'`)).rows.length }).toEqual({ t, rows: 0 });
+    expect((await pg.query(`select 1 from auth.users where id = '${Q}'`)).rows).toHaveLength(1); // nobody else
+    await pg.exec("set role anon;");
+    try {
+      await expect(pg.query("select public.delete_my_account()")).rejects.toThrow(/permission denied/);
+    } finally {
+      await pg.exec("reset role;");
+    }
   });
 });

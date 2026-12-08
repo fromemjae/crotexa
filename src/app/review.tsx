@@ -80,7 +80,6 @@ export default function ReviewScreen() {
 
           <Pressable
             role="button"
-            accessibilityLabel={s.revealed ? `Answer: ${s.current.back_text}` : `Question: ${s.current.front_text}. Show answer`}
             disabled={s.revealed}
             onPress={s.reveal}
             className="min-h-[340px] justify-center gap-5 rounded-lg border border-hairline bg-surface p-6"

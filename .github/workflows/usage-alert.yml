@@ -41,8 +41,14 @@ jobs:
           check "Database bytes" "$db" "$(jq -r .supabase.databaseBytes $caps)"
           check "Storage bytes" "$storage" "$(jq -r .supabase.storageBytes $caps)"
           check "Monthly active users" "$mau" "$(jq -r .supabase.monthlyActiveUsers $caps)"
+          # Plan §4 "Database near free-tier cap": summarise old quiz answers on the server.
+          dbcap=$(jq -r .supabase.databaseBytes $caps)
+          if awk -v u="$db" -v c="$dbcap" -v f="$frac" 'BEGIN{exit !(u >= f*c)}'; then
+            n=$(q "select public.archive_old_answers($(jq -r .archiveAnswersOlderThanDays $caps))")
+            report="$report\n- Archived **$n** old quiz answers into summary rows (phones keep their copies; Postgres reuses the space)."
+          fi
           if [ -n "$report" ]; then
-            body=$(printf "Usage passed %s%% of a Supabase free-tier cap on %s:\n%b\n\nSee plan §4 (archive old quiz answers, lower per-user limits)." "$(awk -v f=$frac 'BEGIN{print f*100}')" "$(date -u +%F)" "$report")
+            body=$(printf "Usage passed %s%% of a Supabase free-tier cap on %s:\n%b\n\nSee plan §4 and §15 (lower per-user limits, promote own keys)." "$(awk -v f=$frac 'BEGIN{print f*100}')" "$(date -u +%F)" "$report")
             existing=$(gh issue list --label free-tier-alert --state open --json number -q '.[0].number')
             if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"
             else

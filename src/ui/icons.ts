@@ -40,4 +40,13 @@ export { default as GraduationCap } from "lucide-react-native/icons/graduation-c
 export { default as Play } from "lucide-react-native/icons/play";
 export { default as Target } from "lucide-react-native/icons/target";
 export { default as ExternalLink } from "lucide-react-native/icons/external-link";
+export { default as Bell } from "lucide-react-native/icons/bell";
+export { default as Copy } from "lucide-react-native/icons/copy";
+export { default as Download } from "lucide-react-native/icons/download";
+export { default as Printer } from "lucide-react-native/icons/printer";
+export { default as Search } from "lucide-react-native/icons/search";
+export { default as Share } from "lucide-react-native/icons/share";
+export { default as Smartphone } from "lucide-react-native/icons/smartphone";
+export { default as SquarePlus } from "lucide-react-native/icons/square-plus";
+export { default as Upload } from "lucide-react-native/icons/upload";
 export { default as ShieldCheck } from "lucide-react-native/icons/shield-check";

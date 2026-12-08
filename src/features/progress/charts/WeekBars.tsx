@@ -17,12 +17,13 @@ export function WeekBars({ days, height = 96 }: { days: DayActivity[]; height?: 
   const sel = days[active ?? days.length - 1]!;
   return (
     <View className="gap-2">
-      <View className="flex-row items-end" style={{ height, gap: 2 }} accessibilityLabel={`Study activity, last 7 days: ${days.map((d) => d.reviews + d.answers).join(", ")}`}>
+      <View className="flex-row items-end" style={{ height, gap: 2 }} role="group" accessibilityLabel={`Study activity, last 7 days: ${days.map((d) => d.reviews + d.answers).join(", ")}`}>
         {days.map((d, i) => {
           const v = d.reviews + d.answers;
           return (
             <Pressable
               key={d.key}
+              role="img"
               accessibilityLabel={`${d.key}: ${d.reviews} cards reviewed, ${d.answers} questions answered`}
               onHoverIn={() => setActive(i)}
               onHoverOut={() => setActive(null)}

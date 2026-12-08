@@ -2,7 +2,7 @@ import "@/theme/global.css";
 import "@/theme/webStyles";
 
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, useRouter, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
@@ -11,8 +11,9 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
 import { startGenerationRunner } from "@/features/generation/generate";
 import { installTelemetry, telemetry } from "@/features/shell/telemetry";
+import { captureInstallPrompt } from "@/lib/platform/installEnv";
 import { requestPersistentStorage } from "@/lib/platform/storagePersist";
-import { registerServiceWorker } from "@/lib/platform/serviceWorker";
+import { onNotificationOpen, registerServiceWorker } from "@/lib/platform/serviceWorker";
 import { setMeta } from "@/data/local/db";
 import { appFonts } from "@/theme/fonts";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
@@ -21,11 +22,12 @@ import { Text } from "@/ui/Text";
 
 registerServiceWorker();
 installTelemetry();
+captureInstallPrompt();
 
 function Splash() {
   const { colors } = useTheme();
   return (
-    <View className="flex-1 items-center justify-center bg-paper" accessibilityLabel="Loading Cortexa">
+    <View className="flex-1 items-center justify-center bg-paper" role="status" accessibilityLabel="Loading Cortexa">
       <ActivityIndicator color={colors.accent} />
     </View>
   );
@@ -41,12 +43,14 @@ function RootNavigator() {
   useEffect(() => {
     if (state === "signed-in") void telemetry.flush(); // reports queued while signed out
   }, [state]);
+  const router = useRouter();
+  useEffect(() => onNotificationOpen((path) => router.push(path as Href)), [router]);
   if (state === "loading") return <Splash />;
   return (
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, animation: "slide_from_right", contentStyle: { flex: 1 } }}>
-        <Stack.Protected guard={inApp}>
+        <Stack.Protected guard={inApp} redirectTo="/sign-in">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="subject/[id]/index" />
           <Stack.Screen name="subject/[id]/upload" options={{ animation: "slide_from_bottom" }} />
@@ -58,12 +62,16 @@ function RootNavigator() {
           <Stack.Screen name="review" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
           <Stack.Screen name="quiz" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
           <Stack.Screen name="attempt/[id]" />
+          <Stack.Screen name="search" options={{ animation: "fade" }} />
           <Stack.Screen name="admin" />
         </Stack.Protected>
         {/* Reachable signed out, and from local mode ("Sign in to sync"). */}
-        <Stack.Protected guard={state !== "signed-in"}>
+        <Stack.Protected guard={state !== "signed-in"} redirectTo="/">
           <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
         </Stack.Protected>
+        {/* Open to everyone, so the guards above need redirectTo (the default is any open screen). */}
+        <Stack.Screen name="privacy" />
+        <Stack.Screen name="terms" />
       </Stack>
     </>
   );
