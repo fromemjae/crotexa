@@ -62,8 +62,9 @@ const sw = stripTypeScriptTypes(swSource, { mode: "strip" })
   .replace("__PRECACHE__", JSON.stringify(precache, null, 2));
 await writeFile(path.join(dist, "sw.js"), sw);
 
+// Expo already prefixes its own bundles with baseUrl; only the links from public/ still need it.
 const rewriteRoot = (text: string): string =>
-  base ? text.replace(/(href|src)="\/(?!\/)/g, `$1="${base}/`).replace(/"(start_url|scope|id|src)": "\//g, `"$1": "${base}/`) : text;
+  base ? text.replace(/(href|src)="(\/(?!\/)[^"]*)"/g, (m, attr: string, url: string) => (url.startsWith(`${base}/`) ? m : `${attr}="${base}${url}"`)).replace(/"(start_url|scope|id|src)": "\//g, `"$1": "${base}/`) : text;
 
 const indexPath = path.join(dist, "index.html");
 let index = rewriteRoot(await readFile(indexPath, "utf8"));
