@@ -1,6 +1,9 @@
 /** Shared types for on-device extraction → cleaning → chunking (plan §6). */
 
-export type SourceKind = "pdf" | "docx" | "pptx" | "txt" | "image";
+/** "web" and "youtube" come from links (src/features/ingest/linkService.ts), the rest from files. */
+export type SourceKind = "pdf" | "docx" | "pptx" | "txt" | "image" | "web" | "youtube";
+
+export type FileKind = Exclude<SourceKind, "web" | "youtube">;
 
 /** A structural unit of a document: a heading (with level) or a body paragraph. */
 export type Block = { kind: "heading"; text: string; level: number; page?: number } | { kind: "text"; text: string; page?: number };
@@ -27,7 +30,13 @@ export type IngestErrorCode =
   | "pdf_failed"
   | "ocr_poor"
   | "ocr_failed"
-  | "encrypted";
+  | "encrypted"
+  | "page_offline"
+  | "page_failed"
+  | "page_missing"
+  | "page_pdf"
+  | "page_wait"
+  | "too_short";
 
 export class IngestError extends Error {
   constructor(
@@ -52,4 +61,10 @@ export const INGEST_MESSAGES: Record<IngestErrorCode, { title: string; body: str
   ocr_poor: { title: "We couldn't read this", body: "Try better lighting: hold the phone flat over the page and avoid shadows." },
   ocr_failed: { title: "Reading the scan failed", body: "Check your connection the first time you scan (the text reader downloads once), then try again." },
   encrypted: { title: "This PDF is password-protected", body: "Open it, save a copy without a password, then add that copy." },
+  page_offline: { title: "You're offline", body: "Connect to open a link, or paste the text here instead." },
+  page_failed: { title: "We couldn't read this page", body: "It may need a login or block readers like this one. Open it in your browser, copy the text and paste it here." },
+  page_missing: { title: "That page doesn't exist", body: "Check the link, or copy the text from your browser and paste it here." },
+  page_pdf: { title: "This link is a PDF", body: "Open it, save it to your phone, then add it as a file." },
+  page_wait: { title: "Too many links in a row", body: "Wait a minute and try again." },
+  too_short: { title: "That's too short to study", body: "Paste at least a paragraph or two." },
 };

@@ -6,14 +6,14 @@ import { extractPdf } from "./parsers/pdf";
 import { textToBlocks } from "./parsers/plainText";
 import { extractPptx } from "./parsers/pptx";
 import { countWords } from "./text";
-import { IngestError, type Extracted, type SourceKind } from "./types";
+import { IngestError, type Extracted, type FileKind } from "./types";
 
 export type PickedFile = { name: string; type: string; size: number; arrayBuffer: () => Promise<ArrayBuffer>; blob?: Blob };
 export type ExtractProgress = { label: string; fraction: number };
 
-export function detectKind(name: string, mime: string): SourceKind | null {
+export function detectKind(name: string, mime: string): FileKind | null {
   const ext = name.toLowerCase().split(".").pop() ?? "";
-  for (const [kind, mimes] of Object.entries(ACCEPTED_TYPES)) if ((mimes as readonly string[]).includes(mime)) return kind as SourceKind;
+  for (const [kind, mimes] of Object.entries(ACCEPTED_TYPES)) if ((mimes as readonly string[]).includes(mime)) return kind as FileKind;
   if (ext === "pdf") return "pdf";
   if (ext === "docx") return "docx";
   if (ext === "pptx") return "pptx";

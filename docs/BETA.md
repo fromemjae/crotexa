@@ -32,6 +32,8 @@ on the Admin page; above 10% means promote own keys harder (plan §15).
 - [ ] After the first upload, "Turn on reminders" → Allow. Settings shows it on.
 - [ ] Set the reminder to the next time offered; the notification arrives within about 5 minutes of it
       and opens the review screen.
+- [ ] Add a Wikipedia article by its link, and a YouTube transcript by pasting.
+- [ ] Share a lesson to a classmate in Messenger; they open it, sign in and land on the lesson.
 - [ ] Airplane Mode: review cards, take a quiz, search. Reconnect: the badge returns to synced.
 - [ ] VoiceOver: review three cards and answer one question without looking.
 - [ ] Settings → Text size → Larger: Today, a reviewer and a quiz are still comfortable.

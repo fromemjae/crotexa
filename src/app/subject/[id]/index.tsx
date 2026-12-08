@@ -72,7 +72,7 @@ export default function SubjectScreen() {
             <View className="-mr-3 flex-row">
               <Button label="Blank" icon={Plus} variant="ghost" onPress={() => setAdding(true)} accessibilityLabel="Add a blank lesson" />
               <Button
-                label="Add from file"
+                label="Add lesson"
                 icon={FileUp}
                 variant="ghost"
                 onPress={() => router.push({ pathname: "/subject/[id]/upload", params: { id: subject.id } })}
@@ -84,10 +84,10 @@ export default function SubjectScreen() {
             <View className="pt-5">
               <EmptyState
                 title="No lessons yet"
-                body="Add a PDF, Word file, slides or a photo of your notes. Cortexa reads it on your phone and turns it into a lesson."
+                body="Add a PDF, Word file, slides, a photo of your notes, or a link. Cortexa turns it into a lesson."
                 action={
                   <Button
-                    label="Add from file"
+                    label="Add lesson"
                     icon={FileUp}
                     onPress={() => router.push({ pathname: "/subject/[id]/upload", params: { id: subject.id } })}
                   />

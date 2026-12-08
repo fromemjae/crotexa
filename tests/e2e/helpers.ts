@@ -27,7 +27,7 @@ export async function openSampleSubject(page: Page) {
 
 /** Picks the test PDF from the subject screen and leaves the settings step on screen. */
 export async function pickLecture(page: Page) {
-  await page.getByRole("button", { name: "Add from file" }).click();
+  await page.getByRole("button", { name: "Add lesson" }).click();
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("link", { name: /Choose a file/ }).click();
   await (await chooser).setFiles("tests/e2e/fixtures/Respiration Lecture.pdf");

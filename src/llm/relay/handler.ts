@@ -20,7 +20,7 @@ export type RelayDeps = { fetch?: typeof fetch; now?: () => number; admin?: Admi
 /** Survives between requests within one isolate (budget fallback when the DB is unreachable). */
 const isolateUsage = new MemoryUsageStore();
 
-function corsHeaders(origin: string | null, env: RelayEnv): Record<string, string> | null {
+export function corsHeaders(origin: string | null, env: RelayEnv): Record<string, string> | null {
   const allowed = (env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
   if (!origin) return {}; // non-browser caller (curl, health checks): no CORS headers needed
   if (!allowed.includes(origin)) return null;
@@ -34,11 +34,11 @@ function corsHeaders(origin: string | null, env: RelayEnv): Record<string, strin
 }
 
 /** The caller's IP as the host reports it (Cloudflare, then Supabase's proxy). */
-function clientIp(req: Request): string | null {
+export function clientIp(req: Request): string | null {
   return req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip") ?? null;
 }
 
-async function sha256(s: string): Promise<string> {
+export async function sha256(s: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }

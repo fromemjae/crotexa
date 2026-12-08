@@ -1,11 +1,13 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
-import { Platform, View } from "react-native";
+import { Linking, Platform, View } from "react-native";
 
 import { db } from "@/data/local/db";
 import { findQuote } from "@/study/sourceMatch";
+import { Button } from "@/ui/Button";
 import { EmptyState } from "@/ui/EmptyState";
+import { ExternalLink } from "@/ui/icons";
 import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 import { Text } from "@/ui/Text";
@@ -24,7 +26,7 @@ export default function SourceScreen() {
     const chunks = [];
     for (const s of sources) chunks.push(...(await db.source_chunks.where("source_id").equals(s.id).sortBy("chunk_index")));
     const q = question ? await db.questions.get(question) : undefined;
-    return { lesson, chunks, quote: q?.source_quote ?? null };
+    return { lesson, chunks, quote: q?.source_quote ?? null, url: sources.find((s) => s.source_url)?.source_url ?? null };
   }, [id, question]);
 
   useEffect(() => {
@@ -38,15 +40,16 @@ export default function SourceScreen() {
   }, [data, chunk]);
 
   if (!data) return <Screen header={<ScreenHeader eyebrow="Source" />}>{null}</Screen>;
-  const { lesson, chunks, quote } = data;
+  const { lesson, chunks, quote, url } = data;
 
   return (
     <Screen header={<ScreenHeader eyebrow="Source" backLabel="Back to results" />}>
       <View className="gap-2 pb-6 pt-4">
         <Text variant="title">{lesson.title}</Text>
         <Text variant="caption" tone="muted">
-          The text Cortexa read from your file. The highlighted passage is where the answer comes from.
+          The text Cortexa read. The highlighted passage is where the answer comes from.
         </Text>
+        {url ? <Button label="Open the original" icon={ExternalLink} variant="ghost" className="-ml-4 self-start" onPress={() => void Linking.openURL(url)} /> : null}
       </View>
       {chunks.length === 0 ? (
         <EmptyState title="No source text" body="This lesson has no extracted text (it may have been made by hand)." />

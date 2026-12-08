@@ -11,9 +11,11 @@ import { SETTINGS_KEY } from "@/features/generation/jobs";
 import { enqueueGeneration } from "@/features/generation/generate";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useAiAvailability } from "@/features/generation/useAiAvailability";
+import { canFetchPages, parseLink, prepareArticle, preparePasted } from "@/features/ingest/linkService";
 import { findDuplicateLesson, prepareFile, saveAsLessons, titleFromFileName, type PreparedFile } from "@/features/ingest/ingestService";
 import { useSubject } from "@/features/subjects/useSubjects";
 import { useTheme } from "@/theme/ThemeProvider";
+import { SOURCE_LABEL } from "@/features/lessons/sourceLabel";
 import { IngestError, INGEST_MESSAGES } from "@/ingest/types";
 import { Banner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
@@ -34,12 +36,14 @@ type Phase =
   | { name: "review"; file: PreparedFile; duplicate: Lesson | null }
   | { name: "error"; title: string; body: string };
 
+type From = "file" | "link" | "text";
+
 const MIME_TYPES = Object.values(ACCEPTED_TYPES).flat() as string[];
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 /**
- * Add a file to a subject (plan §6): pick → read on the phone → review & settings → save.
- * The file never leaves the phone; only the cleaned text goes to the AI relay.
+ * Add a lesson to a subject (plan §6, §8.A) from a file, a link or pasted text: read on the phone →
+ * review & settings → save. Files never leave the phone; only the cleaned text goes to the AI relay.
  */
 export default function UploadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -49,6 +53,11 @@ export default function UploadScreen() {
   const signedIn = useAuth().state === "signed-in";
   const { colors } = useTheme();
   const [phase, setPhase] = useState<Phase>({ name: "pick" });
+  const [from, setFrom] = useState<From>("file");
+  const [linkText, setLinkText] = useState("");
+  const [pasted, setPasted] = useState("");
+  const link = parseLink(linkText);
+  const fetchable = link?.kind === "web" && canFetchPages(signedIn);
   const [title, setTitle] = useState("");
   const [settings, setSettings] = useState<GenerationSettings>(DEFAULT_GENERATION);
   const [keepOriginal, setKeepOriginal] = useState(false);
@@ -77,12 +86,37 @@ export default function UploadScreen() {
         (p) => !cancelled.current && setPhase({ name: "reading", label: p.label, fraction: p.fraction, fileName: asset.name }),
         { visionOcr: ai === "ready" && visionOcr },
       );
-      if (cancelled.current) return;
-      setTitle(titleFromFileName(asset.name));
-      setPhase({ name: "review", file, duplicate: id ? await findDuplicateLesson(id, file.hash) : null });
+      await review(file, titleFromFileName(asset.name));
     } catch (e) {
-      const msg = e instanceof IngestError ? INGEST_MESSAGES[e.code] : { title: "Something went wrong reading this file", body: e instanceof Error ? e.message : String(e) };
-      setPhase({ name: "error", ...msg });
+      showError(e);
+    }
+  };
+
+  const showError = (e: unknown) =>
+    setPhase({ name: "error", ...(e instanceof IngestError ? INGEST_MESSAGES[e.code] : { title: "Something went wrong", body: e instanceof Error ? e.message : String(e) }) });
+
+  const review = async (file: PreparedFile, suggested: string) => {
+    if (cancelled.current) return;
+    setTitle(suggested);
+    setPhase({ name: "review", file, duplicate: id ? await findDuplicateLesson(id, file.hash) : null });
+  };
+
+  const openLink = async () => {
+    if (!link) return;
+    setPhase({ name: "reading", label: "Opening the page", fraction: 0.3, fileName: link.url });
+    try {
+      const { file, title: pageTitle } = await prepareArticle(link.url);
+      await review(file, pageTitle);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
+  const readPasted = async () => {
+    try {
+      await review(await preparePasted(pasted, from === "link" ? link : null), "");
+    } catch (e) {
+      showError(e);
     }
   };
 
@@ -91,7 +125,7 @@ export default function UploadScreen() {
     setSaving(true);
     const useAi = aiOn && useAiChoice;
     await setMeta(SETTINGS_KEY, settings);
-    const ids = await saveAsLessons(id, file, title.trim() || titleFromFileName(file.name), { status: useAi ? "queued" : "basic", keepOriginal: signedIn && keepOriginal });
+    const ids = await saveAsLessons(id, file, title.trim() || (file.blob ? titleFromFileName(file.name) : file.name), { status: useAi ? "queued" : "basic", keepOriginal: signedIn && keepOriginal });
     if (useAi) for (const lessonId of ids) await enqueueGeneration(lessonId, settings);
     router.replace({ pathname: "/lesson/[id]", params: { id: ids[0]! } });
   };
@@ -99,15 +133,79 @@ export default function UploadScreen() {
   const set = <K extends keyof GenerationSettings>(k: K, v: GenerationSettings[K]) => setSettings((s) => ({ ...s, [k]: v }));
 
   return (
-    <Screen header={<ScreenHeader eyebrow={subject?.title ?? "Add from file"} backLabel="Cancel" />}>
+    <Screen header={<ScreenHeader eyebrow={subject?.title ?? "Add lesson"} backLabel="Cancel" />}>
       <View className="gap-2 pb-6 pt-4">
-        <Text variant="display">Add from file</Text>
+        <Text variant="display">Add lesson</Text>
         <Text variant="body" tone="muted" className="max-w-measure">
-          Your file is read on this phone. Only the cleaned text is used to make your reviewer, cards and questions.
+          Files are read on this phone. Only the cleaned text is used to make your reviewer, cards and questions.
         </Text>
       </View>
 
       {phase.name === "pick" ? (
+        <View className="mb-5">
+          <SegmentedControl<From>
+            label="Add from"
+            value={from}
+            onChange={setFrom}
+            options={[
+              { value: "file", label: "File" },
+              { value: "link", label: "Link" },
+              { value: "text", label: "Text" },
+            ]}
+          />
+        </View>
+      ) : null}
+
+      {phase.name === "pick" && from !== "file" ? (
+        <View className="gap-5">
+          {from === "link" ? (
+            <TextField
+              label="Link to an article or YouTube video"
+              value={linkText}
+              onChangeText={setLinkText}
+              placeholder="https://"
+              autoCapitalize="none"
+              autoCorrect={false}
+              inputMode="url"
+              returnKeyType="go"
+              onSubmitEditing={() => (fetchable ? void openLink() : undefined)}
+              error={linkText.trim() && !link ? "That doesn't look like a link." : null}
+            />
+          ) : null}
+          {from === "link" && fetchable ? <Button label="Get article" onPress={() => void openLink()} /> : null}
+          {from === "text" || (link && !fetchable) ? (
+            <>
+              {link?.kind === "youtube" && from === "link" ? (
+                <View className="gap-1.5">
+                  <Text variant="label">Copy the video&rsquo;s transcript</Text>
+                  <Text variant="caption" tone="muted">1. Open the video on youtube.com in a browser. A computer is easiest.</Text>
+                  <Text variant="caption" tone="muted">2. Open the description and choose &ldquo;Show transcript&rdquo;.</Text>
+                  <Text variant="caption" tone="muted">3. Select all of it, copy, and paste it here. Cortexa removes the times.</Text>
+                </View>
+              ) : from === "link" ? (
+                <Text variant="caption" tone="muted">
+                  Cortexa can open links for you once you&rsquo;re signed in. For now, copy the article&rsquo;s text in your browser and paste it here.
+                </Text>
+              ) : null}
+              <TextField
+                label={from === "link" && link?.kind === "youtube" ? "Transcript" : "Text"}
+                value={pasted}
+                onChangeText={setPasted}
+                multiline
+                className="h-[36vh] py-3"
+                textAlignVertical="top"
+                placeholder="Paste here"
+              />
+              <Button label="Continue" disabled={!pasted.trim()} onPress={() => void readPasted()} />
+            </>
+          ) : null}
+          <Text variant="caption" tone="muted" className="max-w-measure">
+            Use only material you&rsquo;re allowed to study from. Your copy stays private.
+          </Text>
+        </View>
+      ) : null}
+
+      {phase.name === "pick" && from === "file" ? (
         <PressableCard onPress={pick} className="items-start gap-3 border-dashed p-6">
           <FileUp size={28} color={colors.accent} strokeWidth={1.5} />
           <Text variant="heading" className="font-serif-medium text-[22px]">
@@ -118,7 +216,7 @@ export default function UploadScreen() {
           </Text>
         </PressableCard>
       ) : null}
-      {phase.name === "pick" && ai === "ready" ? (
+      {phase.name === "pick" && from === "file" && ai === "ready" ? (
         <View className="mt-5">
           <Toggle
             label="Read photos and scans with AI"
@@ -145,7 +243,20 @@ export default function UploadScreen() {
       {phase.name === "error" ? (
         <View className="gap-4">
           <Banner icon={TriangleAlert} tone="danger" title={phase.title} body={phase.body} />
-          <Button label="Choose another file" variant="secondary" onPress={() => setPhase({ name: "pick" })} />
+          {from === "file" ? (
+            <Button label="Choose another file" variant="secondary" onPress={() => setPhase({ name: "pick" })} />
+          ) : (
+            <>
+              <Button
+                label="Paste the text"
+                onPress={() => {
+                  setFrom("text");
+                  setPhase({ name: "pick" });
+                }}
+              />
+              <Button label="Go back" variant="secondary" onPress={() => setPhase({ name: "pick" })} />
+            </>
+          )}
         </View>
       ) : null}
 
@@ -154,7 +265,7 @@ export default function UploadScreen() {
           <View className="gap-2">
             <Text variant="meta" tone="muted">
               {[
-                phase.file.kind.toUpperCase(),
+                SOURCE_LABEL[phase.file.kind],
                 phase.file.kind === "pdf" || phase.file.kind === "pptx" ? `${phase.file.pageCount} ${phase.file.kind === "pptx" ? "slides" : "pages"}` : null,
                 `${fmt(phase.file.totalWords)} words`,
                 phase.file.usedOcr ? "read from a scan" : null,
@@ -162,14 +273,14 @@ export default function UploadScreen() {
                 .filter(Boolean)
                 .join(" · ")}
             </Text>
-            <TextField label="Lesson title" value={title} onChangeText={setTitle} maxLength={120} />
+            <TextField label="Lesson title" value={title} onChangeText={setTitle} maxLength={120} placeholder="e.g. Week 3: Chemical bonding" />
           </View>
 
           {phase.duplicate ? (
             <Banner
               icon={TriangleAlert}
               tone="warning"
-              title="You've already added this file"
+              title="You've already added this"
               body={`It's in "${phase.duplicate.title}". Open that lesson to reuse its reviewer, or add it again as a new lesson.`}
               action={{ label: "Open existing lesson", onPress: () => router.replace({ pathname: "/lesson/[id]", params: { id: phase.duplicate!.id } }) }}
             />
@@ -177,7 +288,7 @@ export default function UploadScreen() {
           {phase.file.parts.length > 1 ? (
             <Banner
               icon={FileUp}
-              title={`This file becomes ${phase.file.parts.length} lessons`}
+              title={`This becomes ${phase.file.parts.length} lessons`}
               body="Each lesson holds up to 50 pages or 15,000 words, so reviewers stay focused and free AI limits go further."
             />
           ) : null}
@@ -199,7 +310,7 @@ export default function UploadScreen() {
                 value={settings.language}
                 onChange={(v) => set("language", v)}
                 options={[
-                  { value: "match", label: "Same as file" },
+                  { value: "match", label: "Same as source" },
                   { value: "en", label: "English" },
                   { value: "fil", label: "Filipino" },
                 ]}
@@ -216,7 +327,7 @@ export default function UploadScreen() {
               />
               <Stepper label="Flashcards" value={settings.flashcards} min={5} max={GENERATION_LIMITS.flashcardsMax} step={5} onChange={(v) => set("flashcards", v)} />
               <Stepper label="Questions" value={settings.questions} min={5} max={GENERATION_LIMITS.questionsMax} step={5} onChange={(v) => set("questions", v)} />
-              {signedIn ? (
+              {signedIn && phase.file.blob ? (
                 <Toggle
                   label="Keep the original file"
                   hint="Off: only the text is kept and the file is discarded. On: a private copy is stored in your account."
@@ -225,7 +336,7 @@ export default function UploadScreen() {
                 />
               ) : null}
               <Text variant="caption" tone="muted" className="max-w-measure">
-                Your file&rsquo;s text is sent to a free AI service, which may use it to improve its products. Don&rsquo;t upload
+                The text is sent to a free AI service, which may use it to improve its products. Don&rsquo;t add
                 personal or sensitive documents.
               </Text>
             </View>
@@ -250,7 +361,7 @@ export default function UploadScreen() {
               loading={saving}
               onPress={() => void save(phase.file)}
             />
-            <Button label="Choose another file" variant="secondary" disabled={saving} onPress={() => setPhase({ name: "pick" })} />
+            <Button label={from === "file" ? "Choose another file" : "Go back"} variant="secondary" disabled={saving} onPress={() => setPhase({ name: "pick" })} />
           </View>
         </View>
       ) : null}

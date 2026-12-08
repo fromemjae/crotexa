@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { TELEMETRY } from "@/config/telemetry";
 
 import { DEFERRED_RATE_ALERT, deferredRate, formatAmount, usageMeters, FREE_TIER_CAPS, type Meter } from "@/features/admin/usage";
+import { ReportedDecks } from "@/features/admin/ReportedDecks";
 import { useAdminOverview } from "@/features/admin/useAdmin";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Banner } from "@/ui/Banner";
@@ -126,6 +127,7 @@ export default function AdminScreen() {
               </Text>
             ) : null}
           </Card>
+          <ReportedDecks />
         </View>
       )}
     </Screen>

@@ -2,6 +2,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { readdirSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { SHARING } from "@/config/sharing";
+
 /**
  * Runs the real supabase/migrations against PGlite (Postgres in WASM) with a minimal stand-in
  * for Supabase's `auth` schema and roles, then checks RLS, ownership FKs and sync triggers.
@@ -67,9 +69,9 @@ describe("schema", () => {
     ).rows;
     expect(rows.map((r) => r.relname)).toEqual(
       [
-        "client_errors", "events", "flags", "flashcard_reviews", "flashcards", "generation_jobs", "lessons",
+        "client_errors", "deck_reports", "events", "flags", "flashcard_reviews", "flashcards", "generation_jobs", "lessons",
         "profiles", "provider_usage", "push_log", "push_subscriptions", "questions", "quiz_answer_archive", "quiz_attempt_answers", "quiz_attempts",
-        "relay_rate_limits", "reviewers", "source_chunks", "sources", "subjects", "sync_tombstones", "user_daily_usage",
+        "relay_rate_limits", "reviewers", "shared_decks", "source_chunks", "sources", "subjects", "sync_tombstones", "user_daily_usage",
       ].sort(),
     );
     expect(rows.every((r) => r.relrowsecurity && r.relforcerowsecurity)).toBe(true);
@@ -337,7 +339,10 @@ describe("Phase 5 launch (0007)", () => {
   });
 
   it("gives one browser to one student and keeps the newest devices", async () => {
-    const reg = (u: string, e: string) => as(u, `select public.register_push('https://fcm.googleapis.com/${e}', 'k', 'a', 2)`);
+    const reg = async (u: string, e: string) => {
+      await new Promise((ok) => setTimeout(ok, 5)); // distinct created_at: "newest" must not tie
+      await as(u, `select public.register_push('https://fcm.googleapis.com/${e}', 'k', 'a', 2)`);
+    };
     await reg(Q, "shared");
     await reg(P, "shared"); // the same phone, now used by P
     expect(await as(Q, "select endpoint from public.push_subscriptions")).toEqual([]);
@@ -425,6 +430,103 @@ describe("Phase 5 launch (0007)", () => {
     await pg.exec("set role anon;");
     try {
       await expect(pg.query("select public.delete_my_account()")).rejects.toThrow(/permission denied/);
+    } finally {
+      await pg.exec("reset role;");
+    }
+  });
+});
+
+describe("Phase 6 links and sharing (0008)", () => {
+  const users = [1, 2, 3, 4, 5].map((n) => `d000000${n}-0000-4000-8000-000000000000`);
+  const [owner, ...mates] = users as [string, string, string, string, string];
+  const lid = (n: number) => `d1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const share = async (user: string, lesson: string, payload: unknown = { v: 1 }) =>
+    (await as<{ d: { id: string; expires_at: string } }>(user, "select public.share_deck($1, 'Deck', $2::jsonb) as d", [lesson, JSON.stringify(payload)]))[0]!.d;
+  const open = async (user: string, id: string) => (await as<{ d: { title: string; mine: boolean } | null }>(user, "select public.get_shared_deck($1) as d", [id]))[0]!.d;
+  const asAdmin = async (sql: string) => {
+    await pg.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${mates[0]}', false); select set_config('request.jwt.claims', '{"app_metadata":{"role":"admin"}}', false);`);
+    try {
+      return (await pg.query<{ r: { id: string }[] }>(sql)).rows;
+    } finally {
+      await pg.exec("reset role; select set_config('request.jwt.claims', '', false);");
+    }
+  };
+
+  beforeAll(async () => {
+    for (const [i, u] of users.entries()) await pg.exec(`insert into auth.users (id, email) values ('${u}', 's${i}@x.test');`);
+    await as(owner, subject(lid(0), owner));
+    for (let i = 1; i <= SHARING.maxDecksPerUser + 1; i++) await as(owner, `insert into public.lessons (id, user_id, subject_id, title) values ('${lid(i)}', '${owner}', '${lid(0)}', 'L${i}')`);
+  });
+
+  it("accepts web and YouTube sources with a real link only", async () => {
+    const src = (type: string, url: string) => as(owner, `insert into public.sources (user_id, lesson_id, source_type, source_url) values ('${owner}', '${lid(1)}', '${type}', '${url}')`);
+    await src("web", "https://en.wikipedia.org/wiki/Cell");
+    await src("youtube", "https://www.youtube.com/watch?v=abcdefghijk");
+    await expect(src("web", "javascript:alert(1)")).rejects.toThrow(/check constraint/);
+    await expect(src("ftp", "https://x.test")).rejects.toThrow(/check constraint/);
+  });
+
+  it("opens a deck by link only, keeps the link on update, and shows strangers nothing else", async () => {
+    const a = await share(owner, lid(1));
+    expect(await open(mates[0], a.id)).toMatchObject({ title: "Deck", mine: false });
+    expect(await open(mates[0], a.id)).not.toHaveProperty("user_id");
+    expect(await as(mates[0], "select * from public.shared_decks")).toEqual([]); // can't be listed
+    expect((await share(owner, lid(1), { v: 1, cards: [] })).id).toBe(a.id);
+    const days = (Date.parse(a.expires_at) - Date.now()) / 86_400_000;
+    expect(Math.round(days)).toBe(SHARING.expiresAfterDays);
+    await expect(share(mates[0], lid(1))).rejects.toThrow(/foreign key/); // someone else's lesson
+    await as(mates[0], `delete from public.shared_decks where id = '${a.id}'`);
+    expect(await open(mates[0], a.id)).not.toBeNull(); // only the owner can stop it
+    await expect(as(owner, `update public.shared_decks set hidden = false`)).rejects.toThrow(/permission denied/);
+  });
+
+  it("enforces the size and count limits shown in src/config/sharing.ts", async () => {
+    await expect(share(owner, lid(1), { x: "a".repeat(SHARING.maxPayloadBytes) })).rejects.toThrow(/too large/);
+    await share(owner, lid(1), { x: "a".repeat(SHARING.maxPayloadBytes - 20) });
+    for (let i = 2; i <= SHARING.maxDecksPerUser; i++) await share(owner, lid(i));
+    await expect(share(owner, lid(SHARING.maxDecksPerUser + 1))).rejects.toThrow(/too many/);
+    await share(owner, lid(2)); // updating an existing one still works
+  });
+
+  it("hides a deck after enough different students report it, until an admin decides", async () => {
+    const { id } = await share(owner, lid(3));
+    const report = (u: string) => as(u, `select public.report_shared_deck('${id}', 'bad')`);
+    for (let i = 0; i < 5; i++) await report(mates[0]); // one student, five taps
+    await report(owner); // the owner's own report doesn't count
+    await report(mates[1]);
+    expect(await open(mates[3], id)).not.toBeNull();
+    await report(mates[2]);
+    expect(SHARING.hideAfterReports).toBe(3);
+    expect(await open(mates[3], id)).toBeNull();
+    await share(owner, lid(3)); // sharing it again doesn't bring it back
+    expect(await open(mates[3], id)).toBeNull();
+
+    await expect(as(mates[3], "select public.admin_reported_decks()")).rejects.toThrow(/admin only/);
+    await expect(as(mates[3], `select public.admin_review_deck('${id}', false)`)).rejects.toThrow(/admin only/);
+    expect((await asAdmin("select public.admin_reported_decks() as r"))[0]!.r).toMatchObject([{ id, hidden: true, reports: 3 }]);
+    await asAdmin(`select public.admin_review_deck('${id}', false)`);
+    expect(await open(mates[3], id)).not.toBeNull();
+    await report(mates[3]);
+    expect(await open(mates[3], id)).not.toBeNull(); // reviewed: reports no longer hide it
+  });
+
+  it("an admin's takedown survives the owner sharing again", async () => {
+    const { id } = await share(owner, lid(4));
+    await asAdmin(`select public.admin_review_deck('${id}', true)`);
+    await share(owner, lid(4), { v: 1, changed: true });
+    expect(await open(mates[3], id)).toBeNull();
+  });
+
+  it("ends with the link's expiry, the lesson or the account", async () => {
+    const [a, b, c] = [await share(owner, lid(5)), await share(owner, lid(6)), await share(owner, lid(7))];
+    await pg.exec(`update public.shared_decks set expires_at = now() - interval '1 minute' where id = '${a.id}'`);
+    await as(owner, `delete from public.lessons where id = '${lid(6)}'`);
+    expect([await open(mates[0], a.id), await open(mates[0], b.id)]).toEqual([null, null]);
+    await as(owner, "select public.delete_my_account()");
+    expect(await open(mates[0], c.id)).toBeNull();
+    await pg.exec("set role anon;");
+    try {
+      await expect(pg.query(`select public.get_shared_deck('${c.id}')`)).rejects.toThrow(/permission denied/);
     } finally {
       await pg.exec("reset role;");
     }

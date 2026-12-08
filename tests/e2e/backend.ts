@@ -5,6 +5,7 @@ import path from "node:path";
 
 import { handleRelay } from "../../src/llm/relay/handler";
 import type { Admin } from "../../src/llm/relay/supabaseAdmin";
+import { handlePage } from "../../src/webpage/handler";
 
 /**
  * Everything the app talks to, on this machine: static hosting for the test build, a small
@@ -66,6 +67,11 @@ function fakeProviders(busy: boolean): typeof fetch {
   }) as unknown as typeof fetch;
 }
 
+const ARTICLE = `<html><head><title>Osmosis</title></head><body><nav><p>Site menu</p></nav><article><h1>Osmosis</h1>
+<p>Osmosis is the movement of water across a selectively permeable membrane. Water moves from a region of low solute concentration to a region of high solute concentration.</p>
+<h2>Tonicity</h2><p>Tonicity is the ability of a solution to make a cell gain or lose water. A hypotonic solution is a solution that makes a cell swell. A hypertonic solution is a solution that makes a cell shrink, because water leaves the cell.</p></article></body></html>`;
+const decks = new Map<string, { id: string; user: string; lesson: string; title: string; payload: unknown; expires_at: string }>();
+
 /** Busy scenario: every provider's daily budget is used up, so jobs wait for UTC midnight. */
 const relayAdmin = (busy: boolean): Admin => ({
   getUserId: async (t) => claims(`Bearer ${t}`)?.sub ?? null,
@@ -89,6 +95,14 @@ async function api(req: IncomingMessage, res: ServerResponse) {
   const raw = Buffer.concat(chunks).toString();
   const me = claims(req.headers.authorization);
 
+  if (url.pathname === "/relay-b/page") {
+    // The real page fetcher; only "the internet" is fake.
+    const r = await handlePage(new Request(url, { method: "POST", headers: { origin: APP_URL, authorization: req.headers.authorization ?? "" }, body: raw }), { ALLOWED_ORIGINS: APP_URL, SUPABASE_URL: API_URL, SUPABASE_SERVICE_ROLE_KEY: "svc" }, {
+      admin: relayAdmin(false),
+      fetch: (async (u: string) => (String(u).includes("/article") ? new Response(ARTICLE, { headers: { "content-type": "text/html" } }) : new Response("login", { status: 403 }))) as unknown as typeof fetch,
+    });
+    return send(r.status, await r.json());
+  }
   if (url.pathname.startsWith("/relay-")) {
     const email = me?.email ?? "";
     if (email.startsWith("relay-") && url.pathname === "/relay-a") return send(503, { message: "function crashed" });
@@ -112,6 +126,22 @@ async function api(req: IncomingMessage, res: ServerResponse) {
     for (const t of tables.values()) for (const [id, r] of t) if (r.user_id === me.sub || id === me.sub) t.delete(id);
     deleted.add(me.sub);
     return send(204);
+  }
+  if (url.pathname === "/rest/v1/rpc/share_deck") {
+    const a = JSON.parse(raw) as { p_lesson_id: string; p_title: string; p_payload: unknown };
+    if (!table("lessons").has(a.p_lesson_id)) return send(409, { code: "23503", message: "foreign key" });
+    const old = [...decks.values()].find((d) => d.user === me.sub && d.lesson === a.p_lesson_id);
+    const d = { id: old?.id ?? randomUUID(), user: me.sub, lesson: a.p_lesson_id, title: a.p_title, payload: a.p_payload, expires_at: new Date(Date.now() + 9e9).toISOString() };
+    decks.set(d.id, d);
+    return send(200, { id: d.id, expires_at: d.expires_at });
+  }
+  if (url.pathname === "/rest/v1/rpc/get_shared_deck") {
+    const d = decks.get((JSON.parse(raw) as { p_id: string }).p_id);
+    return send(200, d ? { id: d.id, title: d.title, payload: d.payload, mine: d.user === me.sub, expires_at: d.expires_at } : null);
+  }
+  if (url.pathname === "/rest/v1/shared_decks") {
+    if (req.method === "DELETE") return decks.delete(url.searchParams.get("id")!.slice(3)), send(204);
+    return send(200, [...decks.values()].filter((d) => d.user === me.sub && d.lesson === url.searchParams.get("lesson_id")!.slice(3)));
   }
   if (url.pathname.startsWith("/rest/v1/rpc/")) return send(200, false);
   if (url.pathname.startsWith("/storage/v1/object/list/")) return send(200, []);

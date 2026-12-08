@@ -7,18 +7,21 @@ import { deleteLesson } from "@/data/repos/lessons";
 import { GenerationPanel } from "@/features/lessons/GenerationPanel";
 import { LessonFormSheet } from "@/features/lessons/LessonFormSheet";
 import { LESSON_STATUS } from "@/features/lessons/lessonStatus";
+import { SOURCE_LABEL } from "@/features/lessons/sourceLabel";
 import { useLessonData } from "@/features/lessons/useLessonData";
 import { MasteryMeter } from "@/features/progress/MasteryMeter";
 import { useSubjectStats } from "@/features/progress/useStats";
 import { PushOptIn } from "@/features/push/PushOptIn";
 import { markReadySeen } from "@/features/push/push";
 import { QuizSetupSheet } from "@/features/quiz/QuizSetupSheet";
+import { ShareLessonSheet } from "@/features/sharing/ShareLessonSheet";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { PressableCard } from "@/ui/Card";
 import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { EmptyState } from "@/ui/EmptyState";
 import { IconButton } from "@/ui/IconButton";
-import { ChevronRight, FileText, FileUp, Layers, ListChecks, Pencil, Play, Trash2 } from "@/ui/icons";
+import { ChevronRight, FileText, FileUp, Layers, ListChecks, Pencil, Play, Share, Trash2 } from "@/ui/icons";
 import { Button } from "@/ui/Button";
 import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
@@ -38,6 +41,8 @@ export default function LessonScreen() {
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const signedIn = useAuth().state === "signed-in";
   const stats = useSubjectStats(data?.lesson.subject_id);
   const lessonStatus = data?.lesson.status;
   useEffect(() => {
@@ -97,6 +102,7 @@ export default function LessonScreen() {
           backLabel={subject ? `Back to ${subject.title}` : "Back"}
           actions={
             <>
+              {signedIn && (reviewer || cards.length || questions.length) ? <IconButton icon={Share} label="Share lesson" onPress={() => setSharing(true)} /> : null}
               <IconButton icon={Pencil} label="Rename lesson" onPress={() => setRenaming(true)} />
               <IconButton icon={Trash2} label="Delete lesson" tone="muted" onPress={() => setConfirmDelete(true)} />
             </>
@@ -109,7 +115,7 @@ export default function LessonScreen() {
         <Text variant="display">{lesson.title}</Text>
         {sources.length ? (
           <Text variant="meta" tone="muted">
-            {[...new Set(sources.map((s) => s.source_type.toUpperCase()))].join(" + ")} · {words.toLocaleString("en-US")} words
+            {[...new Set(sources.map((s) => SOURCE_LABEL[s.source_type]))].join(" + ")} · {words.toLocaleString("en-US")} words
           </Text>
         ) : null}
       </View>
@@ -131,10 +137,10 @@ export default function LessonScreen() {
         {sources.length === 0 && cards.length === 0 ? (
           <EmptyState
             title="Nothing to study yet"
-            body="Add a file to this subject to make a reviewer, or write flashcards yourself."
+            body="Add a file, link or text to this subject to make a reviewer, or write flashcards yourself."
             action={
               subject ? (
-                <Button label="Add from file" icon={FileUp} onPress={() => router.push({ pathname: "/subject/[id]/upload", params: { id: subject.id } })} />
+                <Button label="Add lesson" icon={FileUp} onPress={() => router.push({ pathname: "/subject/[id]/upload", params: { id: subject.id } })} />
               ) : undefined
             }
           />
@@ -161,6 +167,7 @@ export default function LessonScreen() {
       </View>
 
       <QuizSetupSheet open={quizOpen} onClose={() => setQuizOpen(false)} kind="lesson" lessonId={lesson.id} available={quizzable} />
+      <ShareLessonSheet open={sharing} onClose={() => setSharing(false)} lesson={lesson} />
       <LessonFormSheet open={renaming} onClose={() => setRenaming(false)} subjectId={lesson.subject_id} lesson={lesson} />
       <ConfirmSheet
         open={confirmDelete}

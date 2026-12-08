@@ -15,7 +15,7 @@ import { telemetry } from "../shell/telemetry";
 
 import { visionReader } from "./visionOcr";
 import { sha256Hex } from "@/ingest/hash";
-import type { SourceKind } from "@/ingest/types";
+import type { Block, SourceKind } from "@/ingest/types";
 import { newId } from "@/lib/id";
 import { nowIso } from "@/lib/time";
 
@@ -35,6 +35,8 @@ export type PreparedFile = {
   parts: SourcePart[];
   /** Held in memory only until saved; never written to IndexedDB. */
   blob: Blob | null;
+  /** The article or video a lesson came from. */
+  sourceUrl: string | null;
 };
 
 export const titleFromFileName = (name: string) =>
@@ -62,6 +64,24 @@ export async function prepareFile(file: PickedFile, onProgress: (p: ExtractProgr
     totalWords: parts.reduce((n, p) => n + p.words, 0),
     parts,
     blob: file.blob ?? null,
+    sourceUrl: null,
+  };
+}
+
+/** Same steps for text that didn't come from a file (an article, a transcript, a paste). */
+export async function prepareBlocks(blocks: Block[], from: { name: string; kind: "web" | "youtube" | "txt"; sourceUrl: string | null }): Promise<PreparedFile> {
+  const parts = splitIntoParts(chunkBlocks(blocks), 1);
+  return {
+    name: from.name,
+    mime: "text/plain",
+    kind: from.kind,
+    hash: await sha256Hex(new TextEncoder().encode(blocks.map((b) => b.text).join("\n")).buffer as ArrayBuffer),
+    pageCount: 1,
+    usedOcr: false,
+    totalWords: parts.reduce((n, p) => n + p.words, 0),
+    parts,
+    blob: null,
+    sourceUrl: from.sourceUrl,
   };
 }
 
@@ -119,6 +139,7 @@ export async function saveAsLessons(
       storage_path: null,
       page_count: Math.max(1, Math.min(part.pageCount, 50)),
       word_count: part.words,
+      ...(file.sourceUrl ? { source_url: file.sourceUrl } : {}),
       created_at: at,
       updated_at: at,
     };

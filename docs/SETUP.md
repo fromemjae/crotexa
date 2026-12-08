@@ -14,7 +14,7 @@ npm run check        # typecheck + lint + tests
 ## 2. Supabase (database + auth)
 
 1. Create a free project at supabase.com (no card). Region: Singapore is closest to Manila.
-2. **SQL Editor** → run the seven files in `supabase/migrations/` **in filename order**. Already set up from an earlier phase? Run only the ones you haven't: `20261207000500_fsrs_learning_step.sql` (Phase 3: `flashcards.learning_steps` for the review scheduler) and `20261208000600_hardening.sql` (Phase 4: relay rate limits, the `ocr` job step, the admin usage page) and `20261209000700_launch.sql` (Phase 5: web push, account deletion, answer archiving).
+2. **SQL Editor** → run the eight files in `supabase/migrations/` **in filename order**. Already set up from an earlier phase? Run only the ones you haven't: `20261207000500_fsrs_learning_step.sql` (Phase 3: `flashcards.learning_steps` for the review scheduler) and `20261208000600_hardening.sql` (Phase 4: relay rate limits, the `ocr` job step, the admin usage page) and `20261209000700_launch.sql` (Phase 5: web push, account deletion, answer archiving) and `20261210000800_links_and_sharing.sql` (Phase 6: web and YouTube lessons, shared decks).
    (Or, with the Supabase CLI: `supabase link` then `supabase db push`.)
 3. **Authentication → Sign In / Providers → Email**: keep Email enabled, turn on "Confirm email".
 4. **Authentication → Emails → Templates → Magic Link** (also used for OTP): make sure the body
@@ -171,14 +171,33 @@ address you read, in `.env` and the GitHub variables. It appears in the Privacy 
 **Launch:** [BETA.md](BETA.md) (checklists, capacity, the message to send) and
 [FALLBACK_DRILL.md](FALLBACK_DRILL.md) (before every release).
 
-## 8. Test on a real iPhone
+## 8. Links and shared lessons (Phase 6)
+
+No new accounts or keys. **Order matters:** run migration 0008, then `npm run relay:deploy:worker`, then
+deploy the app. A new app on the old database can't sync lessons made from links.
+
+**Web articles.** The Cloudflare Worker (`EXPO_PUBLIC_RELAY_BACKUP_URL` + `/page`) opens the page for
+signed-in students and the phone extracts the text. It must be the Worker: the Supabase relay has no such
+route on purpose, since the address comes from users and Workers have no private network to reach.
+Sites that block readers, need a login or build the page with scripts lead to "paste the text". Limits:
+`src/config/webpage.ts`.
+
+**YouTube.** Students paste the transcript. There is no free, permitted way to fetch captions of other
+people's videos (the official API serves only the owner).
+
+**Shared lessons.** Lesson → Share → link. Signed-in classmates get their own copy. Links last 120 days,
+20 per student. Three different students' reports hide a lesson; **Admin → Reported shared lessons** is
+where you keep it up or take it down, so check it during the beta. The limits are in migration 0008 and
+mirrored in `src/config/sharing.ts`.
+
+## 9. Test on a real iPhone
 
 1. Open the Cloudflare Pages URL in **Safari** → Share → **Add to Home Screen**.
 2. Open from the Home Screen: no browser bars, status bar matches the theme.
 3. Sign in with the email code; if it doesn't arrive, use "Use password instead".
 4. Turn on Airplane Mode, reopen the app: your subjects load, edits queue ("Offline" badge),
    then sync when you reconnect.
-5. Subject → **Add from file**: try a PDF from Files, a .docx, a .pptx and a camera photo of notes.
+5. Subject → **Add lesson**: try a PDF from Files, a .docx, a .pptx and a camera photo of notes.
    The first photo downloads the text reader once (about 6 MB); later scans work offline.
 6. With the relays set up and signed in: keep the app open on the lesson screen until the
    reviewer, cards and questions appear (usually under a minute).

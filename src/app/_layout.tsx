@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { takeAfterSignIn } from "@/features/auth/afterSignIn";
 import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
 import { startGenerationRunner } from "@/features/generation/generate";
 import { installTelemetry, telemetry } from "@/features/shell/telemetry";
@@ -44,6 +45,9 @@ function RootNavigator() {
     if (state === "signed-in") void telemetry.flush(); // reports queued while signed out
   }, [state]);
   const router = useRouter();
+  useEffect(() => {
+    if (state === "signed-in") void takeAfterSignIn().then((path) => path && router.push(path as Href));
+  }, [state, router]);
   useEffect(() => onNotificationOpen((path) => router.push(path as Href)), [router]);
   if (state === "loading") return <Splash />;
   return (
@@ -72,6 +76,7 @@ function RootNavigator() {
         {/* Open to everyone, so the guards above need redirectTo (the default is any open screen). */}
         <Stack.Screen name="privacy" />
         <Stack.Screen name="terms" />
+        <Stack.Screen name="shared/[id]" />
       </Stack>
     </>
   );

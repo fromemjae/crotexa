@@ -1,6 +1,7 @@
 import { LEGAL } from "@/config/app";
 import { env } from "@/config/env";
 import { RELAY } from "@/config/relay";
+import { SHARING } from "@/config/sharing";
 
 /**
  * Terms and Privacy Notice (plan §13: RA 10173, free-AI disclosure, minimum age). Written to
@@ -29,6 +30,10 @@ Effective ${LEGAL.effective}. This notice follows the Philippine Data Privacy Ac
 **Original files:** stored in your account only when you turn on "Keep the original file".
 
 **To prevent abuse:** daily counts of your AI use, and a scrambled (hashed) form of your network address, for a short time.
+
+**Shared lessons:** only when you create a link. A copy of that lesson's title, reviewer, cards and questions is stored so that people with the link can add it to their own library. Your name, file, full source text and scores are not in it. Links expire after ${SHARING.expiresAfterDays} days. When you stop sharing or delete your account the link stops working, but copies that others already added stay with them.
+
+**Web links:** when you add an article by its link, Cortexa's server opens the page for you and passes it to your phone. The page's owner sees a visit from that server, not from you. The server keeps no copy; the lesson's text and link are saved with your study data.
 
 ## Free AI services
 
@@ -67,7 +72,8 @@ Effective ${LEGAL.effective}.
 
 ## Your files
 
-- Upload only material you are allowed to use. You are responsible for what you upload, including copyright. Your library is private to you.
+- Upload only material you are allowed to use. You are responsible for what you upload, including copyright. Your library is private to you unless you share a lesson.
+- Share only what you have the right to share. Don't share personal information, exam leaks or anything meant to hurt someone. Reported lessons can be hidden or removed.
 - Don't upload personal or sensitive documents. Text used for AI goes to free third-party services; see the Privacy Notice.
 
 ## AI can be wrong

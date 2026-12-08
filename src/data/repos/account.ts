@@ -39,7 +39,7 @@ export async function claimLocalData(userId: string, database: CortexaDB = db): 
 }
 
 /** Meta keys that belong to the account rather than the device. */
-const ACCOUNT_META = ["sync.", "seed.", "byok.", "gen.", "push.", "ready.", "onboarding."];
+const ACCOUNT_META = ["sync.", "seed.", "byok.", "gen.", "push.", "ready.", "onboarding.", "shared."];
 
 /** Wipes every local copy of user data (sign-out). Theme and device settings survive. */
 export async function wipeLocalData(database: CortexaDB = db): Promise<void> {

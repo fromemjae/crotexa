@@ -12,7 +12,7 @@ export const LOCAL_USER_ID = "local";
 export type OutputLanguage = "en" | "fil" | "match";
 export type LessonStatus = "queued" | "processing" | "ready" | "basic" | "failed";
 export type GenerationMode = "ai" | "byok" | "no_ai";
-export type SourceType = "pdf" | "docx" | "pptx" | "txt" | "image" | "manual";
+export type SourceType = "pdf" | "docx" | "pptx" | "txt" | "image" | "manual" | "web" | "youtube";
 export type QuestionType = "mcq" | "tf" | "identification";
 export type QuizMode = "lesson_instant" | "lesson_exam" | "subject_exam" | "weak_topics";
 export type FlagItemType = "flashcard" | "question" | "reviewer";
@@ -60,6 +60,8 @@ export type Source = Synced & {
   storage_path: string | null;
   page_count: number | null;
   word_count: number | null;
+  /** Where a web or YouTube lesson came from. Absent on rows from files. */
+  source_url?: string | null;
   created_at: ISODate;
   updated_at: ISODate;
 };

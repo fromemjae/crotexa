@@ -31,9 +31,9 @@ const ROWS = {
     error_message: str(1000).nullable(), generation_mode: z.enum(["ai", "byok", "no_ai"]).nullable(),
   }),
   sources: z.object({
-    ...owned, ...stamps, lesson_id: id, source_type: z.enum(["pdf", "docx", "pptx", "txt", "image", "manual"]),
+    ...owned, ...stamps, lesson_id: id, source_type: z.enum(["pdf", "docx", "pptx", "txt", "image", "manual", "web", "youtube"]),
     file_hash: z.string().regex(/^[0-9a-f]{64}$/).nullable(), storage_path: str(512).nullable(),
-    page_count: int(0, 50).nullable(), word_count: int(0, 15_000).nullable(),
+    source_url: z.string().max(2048).regex(/^https?:\/\//).nullable().optional(), page_count: int(0, 50).nullable(), word_count: int(0, 15_000).nullable(),
   }),
   source_chunks: z.object({ ...owned, ...stamps, source_id: id, chunk_index: int(0, 999), heading: str(300).nullable(), text: str(20_000) }),
   reviewers: z.object({

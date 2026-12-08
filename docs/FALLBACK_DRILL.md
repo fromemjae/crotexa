@@ -17,6 +17,7 @@ manual rows need your real deployment; do them on a test account.
 | Usage tables unreachable | `fallbackDrill.test.ts`, `relay.test.ts` |
 | Supabase unreachable → study offline, sync later | `syncEngine.test.ts`; `study.spec.ts` |
 | PPTX can't be read → "export as PDF" | `ingest.test.ts` |
+| Web page blocked, missing, a PDF, or the fetcher is down → paste the text | `links.test.ts`; `tests/e2e/links.spec.ts` |
 | Expired push subscription; push not configured | `push.test.ts` |
 | Sentry / PostHog over quota → Supabase tables | `hardening.test.ts` |
 | Database near its cap → old answers archived, phones keep theirs | `migrations.test.ts` |
