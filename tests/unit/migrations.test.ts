@@ -532,3 +532,16 @@ describe("Phase 6 links and sharing (0008)", () => {
     }
   });
 });
+
+describe("relay table access (0009)", () => {
+  it("lets the server role read budgets and log jobs, and nothing more on student data", async () => {
+    const id = "c9000000-0000-4000-8000-00000000000";
+    const u = `${id}1`;
+    await pg.exec(`insert into auth.users (id, email) values ('${u}', 'r@x.test');`);
+    await as(u, subject(`${id}2`, u));
+    await as(u, `insert into public.lessons (id, user_id, subject_id, title) values ('${id}3', '${u}', '${id}2', 'L')`);
+    await asService("select requests, input_tokens, output_tokens, cooldown_until, cooldown_level from public.provider_usage");
+    await asService(`insert into public.generation_jobs (user_id, lesson_id, step, status) values ('${u}', '${id}3', 'call1_reviewer', 'done')`);
+    await expect(asService("select * from public.flashcards")).rejects.toThrow(/permission denied/);
+  });
+});

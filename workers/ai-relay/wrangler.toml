@@ -11,8 +11,7 @@ workers_dev = true
 
 [vars]
 # Comma-separated app origins (primary + backup hosting). Add http://localhost:8081 for dev.
-ALLOWED_ORIGINS = "https://cortexa.pages.dev"
-
+ALLOWED_ORIGINS = "https://fromemjae.github.io,http://localhost:8081"
 [triggers]
 # Web push run; batch size and reminder window are in src/config/push.ts.
 crons = ["*/5 * * * *"]

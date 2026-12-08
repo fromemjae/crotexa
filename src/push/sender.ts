@@ -40,7 +40,7 @@ export async function runPush(
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT)
     return { ...run, skipped: "push is not configured" }; // checked before claiming anything
 
-  const send = deps.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const send = deps.fetch ?? (((...a: Parameters<typeof fetch>) => fetch(...a)) as typeof fetch);
   const admin = deps.admin ?? supabaseAdmin(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, send);
   const vapid: VapidKeys = { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY, subject: VAPID_SUBJECT };
   const now = deps.now ?? Date.now;

@@ -14,7 +14,7 @@ npm run check        # typecheck + lint + tests
 ## 2. Supabase (database + auth)
 
 1. Create a free project at supabase.com (no card). Region: Singapore is closest to Manila.
-2. **SQL Editor** → run the eight files in `supabase/migrations/` **in filename order**. Already set up from an earlier phase? Run only the ones you haven't: `20261207000500_fsrs_learning_step.sql` (Phase 3: `flashcards.learning_steps` for the review scheduler) and `20261208000600_hardening.sql` (Phase 4: relay rate limits, the `ocr` job step, the admin usage page) and `20261209000700_launch.sql` (Phase 5: web push, account deletion, answer archiving) and `20261210000800_links_and_sharing.sql` (Phase 6: web and YouTube lessons, shared decks).
+2. **SQL Editor** → run the nine files in `supabase/migrations/` **in filename order**. Already set up from an earlier phase? Run only the ones you haven't: `20261207000500_fsrs_learning_step.sql` (Phase 3: `flashcards.learning_steps` for the review scheduler) and `20261208000600_hardening.sql` (Phase 4: relay rate limits, the `ocr` job step, the admin usage page) and `20261209000700_launch.sql` (Phase 5: web push, account deletion, answer archiving) and `20261210000800_links_and_sharing.sql` (Phase 6: web and YouTube lessons, shared decks) and `20261210000900_relay_grants.sql` (lets the relays read budgets and log jobs on newer Supabase projects).
    (Or, with the Supabase CLI: `supabase link` then `supabase db push`.)
 3. **Authentication → Sign In / Providers → Email**: keep Email enabled, turn on "Confirm email".
 4. **Authentication → Emails → Templates → Magic Link** (also used for OTP): make sure the body

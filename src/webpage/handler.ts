@@ -113,7 +113,7 @@ export async function handlePage(req: Request, env: RelayEnv, deps: { fetch?: ty
   if (req.method !== "POST") return reply({ ok: false, error: "bad_url" });
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return reply({ ok: false, error: "unreachable" });
 
-  const fetchFn = deps.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const fetchFn = deps.fetch ?? (((...a: Parameters<typeof fetch>) => fetch(...a)) as typeof fetch);
   const admin = deps.admin ?? supabaseAdmin(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, fetchFn);
   const { windowSeconds, perUser, perIp } = WEBPAGE.rateLimit;
   const within = (bucket: string, max: number) => admin.rpc<boolean>("relay_rate_limit", { p_bucket: bucket, p_window_seconds: windowSeconds, p_max: max });
