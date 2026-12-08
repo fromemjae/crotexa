@@ -123,7 +123,11 @@ export async function handleRelay(req: Request, env: RelayEnv, deps: RelayDeps =
   const usage = new ResilientUsageStore(new SupabaseUsageStore(admin), isolateUsage, (e) => log("usage_store_fallback", String(e)));
   const pipeline: PipelineDeps = {
     providers,
-    router: { usage, now, timeoutMs: RELAY.providerTimeoutMs, cooldownMs: RELAY.cooldownBaseMs, maxCooldownMs: RELAY.cooldownMaxMs },
+    router: {
+      usage, now, timeoutMs: RELAY.providerTimeoutMs, cooldownMs: RELAY.cooldownBaseMs, maxCooldownMs: RELAY.cooldownMaxMs,
+      // Without this a provider that always fails stays invisible while the next one covers for it.
+      log: (a) => a.outcome === "error" && log("provider_error", { step: body.step, provider: a.provider, model: a.model, error: a.error }),
+    },
   };
   const started = new Date(now()).toISOString();
   const lessonId = "lesson_id" in body ? body.lesson_id : null;
