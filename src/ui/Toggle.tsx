@@ -1,16 +1,18 @@
+import { useId } from "react";
 import { Pressable, View } from "react-native";
 
 import { cn } from "./cn";
 import { Text } from "./Text";
 
-/** Labelled switch row; the whole row is the 44px+ target. */
+/** Labelled switch row; the whole row is the target. */
 export function Toggle({ label, hint, value, onChange, disabled }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  const id = useId();
   return (
     <Pressable
       role="switch"
       aria-checked={value}
       accessibilityLabel={label}
-      accessibilityHint={hint}
+      aria-describedby={hint ? `${id}-hint` : undefined}
       disabled={disabled}
       onPress={() => onChange(!value)}
       className="min-h-field flex-row items-center gap-4 disabled:opacity-disabled"
@@ -18,7 +20,7 @@ export function Toggle({ label, hint, value, onChange, disabled }: { label: stri
       <View className="flex-1 gap-0.5">
         <Text variant="label">{label}</Text>
         {hint ? (
-          <Text variant="caption" tone="muted">
+          <Text variant="caption" tone="muted" nativeID={`${id}-hint`}>
             {hint}
           </Text>
         ) : null}

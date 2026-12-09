@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { CortexaDB } from "@/data/local/db";
 import { claimLocalData, wipeLocalData } from "@/data/repos/account";
 import { createLesson } from "@/data/repos/lessons";
+import { nameOf, updateProfile } from "@/data/repos/profile";
 import { createSubject, deleteSubject, updateSubject } from "@/data/repos/subjects";
 import { seedSampleSubjectIfEmpty } from "@/data/seed/sampleSubject";
 import { setCurrentUserId } from "@/data/session";
@@ -21,6 +22,45 @@ beforeEach(() => {
   remote = new FakeRemote();
   engine = new SyncEngine(db, remote);
   setCurrentUserId(USER);
+});
+
+describe("sync", () => {
+  it("uploads changes made while a run was already past its push", async () => {
+    const pull = remote.pull.bind(remote);
+    let late: ReturnType<SyncEngine["sync"]> | undefined;
+    remote.pull = async (...args) => {
+      if (!late) {
+        await createSubject({ title: "Made mid-run" }, db);
+        late = engine.sync(); // what reconnecting or signing out does
+      }
+      return pull(...args);
+    };
+    await engine.sync();
+    await late;
+    expect(await db.outbox.count()).toBe(0);
+    expect(remote.table("subjects").size).toBe(1);
+  });
+
+  it("a sync asked for during a failing run gets its own try", async () => {
+    await createSubject({ title: "Offline" }, db);
+    remote.failNext = new RemoteUnavailableError("Failed to fetch");
+    const first = engine.sync();
+    await Promise.all([first, engine.sync()]);
+    expect(remote.table("subjects").size).toBe(1);
+  });
+});
+
+describe("profile", () => {
+  it("saves a chosen name, queues it for sync, and falls back to the email", async () => {
+    await updateProfile(USER, { display_name: "Maya" }, db);
+    await updateProfile(USER, { display_name: "Maya S." }, db);
+    const row = await db.profiles.get(USER);
+    expect(nameOf(row, "m@school.edu")).toBe("Maya S.");
+    expect(nameOf({ display_name: " " }, "m@school.edu")).toBe("m");
+    expect(nameOf(null, null)).toBe("Student");
+    await engine.sync();
+    expect(remote.table("profiles").get(USER)!.display_name).toBe("Maya S.");
+  });
 });
 
 describe("push", () => {

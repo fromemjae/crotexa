@@ -3,10 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { openSampleSubject, useLocally } from "./helpers";
 
-/** Accessibility pass (plan §8.I): WCAG 2.1 A + AA rules on every main screen, in both themes. */
+/** Accessibility pass (plan §8.I): WCAG 2.2 A + AA rules plus AAA contrast (7:1) on every main screen, in both themes. */
 async function check(page: Page, screen: string) {
   await page.waitForTimeout(500); // let transitions settle: half-faded text fails contrast
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  const { violations } = await new AxeBuilder({ page }).options({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"], rules: { "color-contrast-enhanced": { enabled: true } } }).analyze();
   expect.soft(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.html.slice(0, 160)} ${n.any[0]?.message ?? ""}`).join(" | ")}`), screen).toEqual([]);
 }
 
@@ -56,8 +56,48 @@ for (const theme of ["light", "dark"] as const) {
       await page.goto(`/${path}`);
       await check(page, path);
     }
+    await page.getByRole("button", { name: "Show answer" }).click();
+    await check(page, "review, answer shown");
   });
 }
+
+test("every screen has its own title and one main heading", async ({ page }) => {
+  await useLocally(page);
+  for (const [path, title] of [["", "Dashboard"], ["subjects", "Subjects"], ["progress", "Progress"], ["settings", "Settings"], ["privacy", "Privacy Notice"]]) {
+    await page.goto(`/${path}`);
+    await expect(page).toHaveTitle(`${title} · Cortexa`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title!);
+  }
+  await page.goto("/");
+  await openSampleSubject(page);
+  await expect(page).toHaveTitle(/^Sample: Intro to Biology/);
+  await page.goBack();
+  await expect(page).toHaveTitle("Dashboard · Cortexa");
+});
+
+test("link cards open with Enter", async ({ page }) => {
+  await useLocally(page);
+  await page.goto("/progress");
+  await page.getByRole("link", { name: /Sample/ }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("link", { name: /The cell/ }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("link", { name: /^Flashcards/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveTitle("Flashcards: The cell · Cortexa");
+});
+
+test("choices work with the arrow keys", async ({ page }) => {
+  await useLocally(page);
+  await page.goto("/settings");
+  const theme = page.getByRole("radiogroup", { name: "Theme" });
+  await theme.getByRole("radio", { name: "System" }).focus();
+  await page.keyboard.press("ArrowLeft"); // wraps to the last one
+  await expect(theme.getByRole("radio", { name: "Dark" })).toBeFocused();
+  await expect(theme.getByRole("radio", { name: "Dark" })).toBeChecked();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(theme.locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
+});
 
 test("larger text fits the phone without sideways scrolling", async ({ page }) => {
   await useLocally(page);

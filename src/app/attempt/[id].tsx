@@ -68,7 +68,7 @@ export default function AttemptScreen() {
           {attempt.completed_at ? ` · ${new Date(attempt.completed_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : " · not finished"}
         </Text>
         <View className="flex-row items-end gap-3">
-          <Text variant="metric-lg" accessibilityLabel={`Score ${pct} percent`}>
+          <Text variant="metric-lg" role="heading" aria-level={1} accessibilityLabel={`Score ${pct} percent`}>
             {pct}%
           </Text>
           <Text variant="body" tone="muted" className="pb-3">

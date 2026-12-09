@@ -55,11 +55,24 @@ html[data-text="larger"] body {
 :focus-visible {
   outline: var(--focus-width) solid rgb(var(--c-accent));
   outline-offset: var(--focus-offset);
-  border-radius: var(--radius-md);
 }
 
-/* Scroll areas fill the screen: keep their focus ring inside it. */
-.cx-scroll:focus-visible {
+/* "Skip to main content": off screen until a keyboard reaches it. */
+.cx-skip:not(:focus) {
+  transform: translateY(-200%);
+}
+
+/* Increase Contrast (iOS, macOS): decorative lines become as strong as control edges. */
+@media (prefers-contrast: more) {
+  :root:root:root {
+    --c-hairline: var(--c-outline);
+  }
+}
+
+/* Scroll areas and the page itself fill the screen: keep their focus ring inside it. */
+.cx-scroll:focus-visible,
+[role="main"]:focus-visible,
+main:focus-visible {
   outline-offset: calc(-1 * var(--focus-width));
   border-radius: 0;
 }

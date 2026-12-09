@@ -134,7 +134,7 @@ export default function UploadScreen() {
   const set = <K extends keyof GenerationSettings>(k: K, v: GenerationSettings[K]) => setSettings((s) => ({ ...s, [k]: v }));
 
   return (
-    <Screen header={<ScreenHeader eyebrow={subject?.title ?? "Add lesson"} backLabel="Cancel" />}>
+    <Screen header={<ScreenHeader eyebrow={subject?.title ?? "Add lesson"} title="Add lesson" backLabel="Cancel" />}>
       <View className="gap-2 pb-6 pt-4">
         <Text variant="display">Add lesson</Text>
         <Text variant="body" tone="muted" className="max-w-measure">
@@ -207,7 +207,7 @@ export default function UploadScreen() {
       ) : null}
 
       {phase.name === "pick" && from === "file" ? (
-        <PressableCard onPress={pick} className="items-start gap-3 border-dashed p-6">
+        <PressableCard role="button" onPress={pick} className="items-start gap-3 border-dashed p-6">
           <FileUp size={icons.lg} color={colors.accent} strokeWidth={icons.stroke} />
           <Text variant="subtitle">
             Choose a file

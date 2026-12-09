@@ -15,7 +15,9 @@ const LABELS: Record<SyncPhase, { label: string; tone: BadgeTone }> = {
 export function SyncBadge() {
   const { phase, pending } = syncStatus.use();
   const online = useOnline();
-  const effective: SyncPhase = !online && phase !== "local-only" ? "offline" : phase;
+  // Changes made since the last sync are still waiting, even if that sync succeeded.
+  const settled: SyncPhase = phase === "synced" && pending > 0 ? "pending" : phase;
+  const effective: SyncPhase = !online && phase !== "local-only" ? "offline" : settled;
   const { label, tone } = LABELS[effective];
   const suffix = pending > 0 && effective !== "local-only" ? ` · ${pending}` : "";
   return <StatusBadge label={label + suffix} tone={tone} pulse={effective === "syncing"} />;

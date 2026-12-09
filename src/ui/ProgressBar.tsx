@@ -12,7 +12,7 @@ export function ProgressBar({ value, label, className }: { value: number | null;
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct ?? undefined}
-      className={cn("h-1 w-full overflow-hidden rounded-full bg-sunken", className)}
+      className={cn("h-2 w-full overflow-hidden rounded-full bg-sunken", className)}
     >
       <View
         className={cn("h-full rounded-full bg-accent transition-all duration-base", pct === null && "w-1/3 animate-pulse")}

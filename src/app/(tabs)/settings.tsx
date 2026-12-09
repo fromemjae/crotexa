@@ -11,6 +11,8 @@ import { syncNow } from "@/data/sync/syncController";
 import { syncStatus } from "@/data/sync/syncStatus";
 import { useIsAdmin } from "@/features/admin/useAdmin";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { NameField } from "@/features/auth/NameField";
+import { useAccount } from "@/features/auth/useAccount";
 import { BackupSection, DeleteSection } from "@/features/backup/DataSections";
 import { ByokSection } from "@/features/byok/ByokSection";
 import { InstallRow } from "@/features/onboarding/InstallGuide";
@@ -32,9 +34,7 @@ import { Toggle } from "@/ui/Toggle";
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View className="mb-8 gap-3">
-      <Text variant="meta" tone="muted">
-        {title}
-      </Text>
+      <Text variant="heading">{title}</Text>
       <Card className="gap-4 p-4">{children}</Card>
     </View>
   );
@@ -77,7 +77,8 @@ const PERSIST_LABEL: Record<string, string> = {
 };
 
 export default function SettingsScreen() {
-  const { state, email, signOut } = useAuth();
+  const { state, signOut } = useAuth();
+  const account = useAccount();
   const { preference, setPreference } = useTheme();
   const { lastSyncedAt, pending } = syncStatus.use();
   const router = useRouter();
@@ -93,9 +94,10 @@ export default function SettingsScreen() {
       <PageHeader title="Settings" />
 
       <Section title="Account">
-        {state === "signed-in" ? (
+        {account ? (
           <>
-            <Row label="Signed in as" value={<Text variant="body" numberOfLines={1} className="flex-shrink">{email ?? "—"}</Text>} />
+            <NameField userId={account.userId} name={account.name} />
+            <Row label="Signed in as" value={<Text variant="body" numberOfLines={1} className="flex-shrink">{account.email ?? "—"}</Text>} />
             <Button label="Sign out" icon={LogOut} variant="secondary" onPress={() => setConfirmSignOut(true)} />
           </>
         ) : (
@@ -121,6 +123,7 @@ export default function SettingsScreen() {
       </Section>
 
       <Section title="Appearance">
+        <Text variant="label">Theme</Text>
         <SegmentedControl<ThemePreference>
           label="Theme"
           value={preference}

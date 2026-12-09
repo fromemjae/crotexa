@@ -42,6 +42,7 @@ export default function ReviewerScreen() {
       header={
         <ScreenHeader
           eyebrow="Reviewer"
+          title={`Reviewer: ${lesson.title}`}
           backLabel={`Back to ${lesson.title}`}
           actions={
             reviewer ? (

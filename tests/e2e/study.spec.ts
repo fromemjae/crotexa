@@ -55,9 +55,30 @@ test("study offline → sync when back online", async ({ page, context }) => {
   await page.getByRole("button", { name: "Start review" }).click();
   for (let i = 0; i < 2; i++) {
     await page.getByRole("button", { name: "Show answer", exact: true }).click();
-    await page.getByRole("button", { name: /^Good/ }).click();
+    await page.getByRole("button", { name: "Next card" }).click();
   }
   expect(await rowsOf(email, "flashcard_reviews")).toHaveLength(0);
   await context.setOffline(false);
   await expect.poll(async () => (await rowsOf(email, "flashcard_reviews")).length, { timeout: 20_000 }).toBe(2);
+});
+
+test("review never asks for a self-rating, and works from the keyboard", async ({ page }) => {
+  await useLocally(page);
+  await page.getByRole("button", { name: "Start review" }).click();
+  await expect(page.getByText("7 left")).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(page.getByText(/brings this one back in \d+ (minute|hour|day)/)).toBeVisible();
+  await expect(page.getByText(/How well/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^(Again|Hard|Good|Easy)/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Study again" }).click();
+  // The main button keeps focus as it changes from "Show answer" to "Next card" and back.
+  await page.getByRole("button", { name: "Show answer" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Next card" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Show answer" })).toBeFocused();
+  // Enter on another control does that control's job, not the card's.
+  await page.getByRole("button", { name: "End review" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Cards due today")).toBeVisible();
 });

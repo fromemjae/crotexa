@@ -34,7 +34,8 @@ const toneClass: Record<TextTone, string> = {
   "on-accent": "text-on-accent",
 };
 
-const headings: readonly TextVariant[] = ["metric-lg", "metric", "display", "title", "subtitle", "heading"];
+/** Heading levels for screen readers: the page title is 1, sections are 2. Numbers are not headings. */
+const levels: Partial<Record<TextVariant, number>> = { display: 1, title: 1, subtitle: 2, heading: 2 };
 
 export function Text({
   variant = "body",
@@ -44,7 +45,8 @@ export function Text({
 }: TextProps & { variant?: TextVariant; tone?: TextTone; className?: string }) {
   return (
     <RNText
-      role={headings.includes(variant) ? "heading" : undefined}
+      role={levels[variant] ? "heading" : undefined}
+      aria-level={levels[variant]}
       maxFontSizeMultiplier={1.6}
       className={cn(variantClass[variant], toneClass[tone], className)}
       {...rest}

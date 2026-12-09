@@ -5,7 +5,7 @@ export const APP = {
 } as const;
 
 /** Terms and Privacy Notice (src/features/legal). Change `version` when the text changes. */
-export const LEGAL = { version: "2026-12-10", effective: "December 10, 2026", minAge: 13 } as const;
+export const LEGAL = { version: "2026-12-10.2", effective: "December 10, 2026", minAge: 13 } as const;
 
 /** JSON backups (plan §8.G). */
 export const BACKUP = { format: "cortexa-backup", version: 1, maxBytes: 60 * 1024 * 1024 } as const;
@@ -17,6 +17,7 @@ export const SEARCH = { minChars: 2, perGroup: 20, snippetChars: 120 } as const;
 export const LIMITS = {
   subjectTitleMax: 120,
   lessonTitleMax: 160,
+  displayNameMax: 80,
   otpLength: 6,
   passwordMin: 8,
 } as const;

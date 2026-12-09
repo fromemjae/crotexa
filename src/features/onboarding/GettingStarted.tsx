@@ -80,7 +80,7 @@ export function GettingStarted() {
             onPress={s.onPress}
             className={`min-h-field flex-row items-center gap-3 py-3 ${i ? "border-t border-hairline" : ""}`}
           >
-            <View className={`h-6 w-6 items-center justify-center rounded-full border ${s.done ? "border-success" : "border-hairline"}`}>
+            <View className={`h-6 w-6 items-center justify-center rounded-full border ${s.done ? "border-success" : "border-outline"}`}>
               {s.done ? <Check size={icons.sm} color={colors.success} strokeWidth={icons.strokeBold} /> : null}
             </View>
             <View className="flex-1 gap-0.5">

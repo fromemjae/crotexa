@@ -25,6 +25,7 @@ export function TextField({
         accessibilityLabel={label}
         aria-labelledby={`${id}-label`}
         aria-invalid={Boolean(error)}
+        aria-describedby={error || hint ? `${id}-help` : undefined}
         placeholderTextColor={colors.faint}
         className={cn(
           "min-h-field rounded-md border bg-surface px-3.5 font-sans text-body text-ink",
@@ -34,11 +35,11 @@ export function TextField({
         {...rest}
       />
       {error ? (
-        <Text variant="caption" tone="danger" role="alert">
+        <Text variant="caption" tone="danger" role="alert" nativeID={`${id}-help`}>
           {error}
         </Text>
       ) : hint ? (
-        <Text variant="caption" tone="muted">
+        <Text variant="caption" tone="muted" nativeID={`${id}-help`}>
           {hint}
         </Text>
       ) : null}

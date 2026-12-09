@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { WeekBars } from "@/features/progress/charts/WeekBars";
@@ -33,7 +33,7 @@ export default function ProgressScreen() {
                   Streak
                 </Text>
               </View>
-              <Text variant="metric" accessibilityLabel={`${o.streak} day streak`}>
+              <Text variant="metric">
                 {o.streak}
               </Text>
               <Text variant="caption" tone="muted">
@@ -44,7 +44,7 @@ export default function ProgressScreen() {
               <Text variant="meta" tone="muted">
                 Due today
               </Text>
-              <Text variant="metric" accessibilityLabel={`${o.dueToday} cards due today`}>
+              <Text variant="metric">
                 {o.dueToday}
               </Text>
               <Text variant="caption" tone="muted">
@@ -60,30 +60,28 @@ export default function ProgressScreen() {
           </Card>
 
           <View className="mt-4 gap-3">
-            <Text variant="title">Mastery by subject</Text>
+            <Text variant="heading">Mastery by subject</Text>
             {o.subjects.length === 0 ? (
               <EmptyState title="No subjects yet" body="Create a subject and add a lesson to start tracking mastery." />
             ) : (
               o.subjects.map(({ subject, mastery, due }) => (
-                <PressableCard
-                  key={subject.id}
-                  onPress={() => router.push({ pathname: "/subject/[id]", params: { id: subject.id } })}
-                  className="flex-row items-center gap-4 px-4 py-4"
-                >
-                  <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: subject.color_hex }} />
-                  <View className="flex-1 gap-2">
-                    <View className="flex-row items-baseline justify-between gap-2">
-                      <Text variant="label" numberOfLines={1} className="flex-1">
-                        {subject.title}
-                      </Text>
-                      <Text variant="meta" tone="muted">
-                        {due} due
-                      </Text>
+                <Link key={subject.id} href={{ pathname: "/subject/[id]", params: { id: subject.id } }} asChild>
+                  <PressableCard className="flex-row items-center gap-4 px-4 py-4">
+                    <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: subject.color_hex }} />
+                    <View className="flex-1 gap-2">
+                      <View className="flex-row items-baseline justify-between gap-2">
+                        <Text variant="label" numberOfLines={1} className="flex-1">
+                          {subject.title}
+                        </Text>
+                        <Text variant="meta" tone="muted">
+                          {due} due
+                        </Text>
+                      </View>
+                      <MasteryMeter value={mastery} compact />
                     </View>
-                    <MasteryMeter value={mastery} compact />
-                  </View>
-                  <ChevronRight size={icons.md} color={colors.faint} strokeWidth={icons.stroke} />
-                </PressableCard>
+                    <ChevronRight size={icons.md} color={colors.faint} strokeWidth={icons.stroke} />
+                  </PressableCard>
+                </Link>
               ))
             )}
           </View>

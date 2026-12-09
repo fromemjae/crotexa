@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { SUBJECT_COLORS } from "@/config/subjectColors";
-import { hexToChannels, masteryRamp, motion, ON_SWATCH, palettes, radii, states, typeScale, widths } from "@/theme/tokens";
+import { hexToChannels, masteryRamp, motion, ON_SWATCH, palettes, radii, spacing, states, typeScale, widths } from "@/theme/tokens";
 
 const css = readFileSync(new URL("../../src/theme/global.css", import.meta.url), "utf8");
 const kebab = (k: string) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
@@ -55,19 +55,24 @@ describe("design tokens", () => {
     expect(manifest).toContain(`"background_color": "${palettes.light.paper}"`);
   });
 
-  it.each(["light", "dark"] as const)("%s palette meets WCAG contrast", (scheme) => {
+  it.each(["light", "dark"] as const)("%s palette meets WCAG AAA contrast", (scheme) => {
     const p = palettes[scheme];
     for (const ground of ["paper", "surface", "sunken", "hover", "pressed"] as const) {
       const bg = p[ground];
       expect(contrast(p.ink, bg), `ink on ${ground}`).toBeGreaterThanOrEqual(7);
-      expect(contrast(p.muted, bg), `muted on ${ground}`).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(p.accent, bg), `accent on ${ground}`).toBeGreaterThanOrEqual(4.5);
+      for (const tone of ["muted", "faint", "accent", "danger", "success", "warning"] as const) expect(contrast(p[tone], bg), `${tone} on ${ground}`).toBeGreaterThanOrEqual(7);
+      expect(contrast(p.outline, bg), `outline on ${ground}`).toBeGreaterThanOrEqual(4);
     }
-    for (const ground of ["paper", "surface", "hover"] as const)
-      for (const tone of ["faint", "danger", "success", "warning"] as const) expect(contrast(p[tone], p[ground]), `${tone} on ${ground}`).toBeGreaterThanOrEqual(4.5);
-    for (const ground of ["paper", "surface", "sunken"] as const) expect(contrast(p.outline, p[ground]), `outline on ${ground}`).toBeGreaterThanOrEqual(3);
-    for (const fill of [p.accent, p.accentHover]) expect(contrast(p.onAccent, fill)).toBeGreaterThanOrEqual(4.5);
-    masteryRamp[scheme].fill.forEach((f, i) => expect(contrast(masteryRamp[scheme].ink[i]!, f), `mastery ${i}`).toBeGreaterThanOrEqual(4.5));
+    expect(contrast(p.accent, p.accentWash), "accent on its wash").toBeGreaterThanOrEqual(7);
+    for (const fill of [p.accent, p.accentHover]) expect(contrast(p.onAccent, fill)).toBeGreaterThanOrEqual(7);
+    masteryRamp[scheme].fill.forEach((f, i) => expect(contrast(masteryRamp[scheme].ink[i]!, f), `mastery ${i}`).toBeGreaterThanOrEqual(7));
+  });
+
+  it("text and targets keep their minimum sizes", () => {
+    for (const k of ["body", "reading", "label", "caption"] as const) expect(typeScale[k][0], k).toBeGreaterThanOrEqual(16);
+    for (const [k, [size]] of Object.entries(typeScale)) expect(size, k).toBeGreaterThanOrEqual(14);
+    expect(spacing.touch).toBeGreaterThanOrEqual(44);
+    expect(states.focusWidth).toBeGreaterThanOrEqual(3);
   });
 
   it("subject colours stay visible on paper and carry white check marks", () => {

@@ -26,7 +26,7 @@ async function scopedCards(scope: Scope): Promise<Flashcard[]> {
 export function useReviewSession(scope: Scope) {
   const [queue, setQueue] = useState<Flashcard[] | null>(null);
   const [revealed, setRevealed] = useState(false);
-  const [preview, setPreview] = useState<{ id: string; labels: Record<Grade, string> } | null>(null);
+  const [preview, setPreview] = useState<{ id: string; label: string } | null>(null);
   const [done, setDone] = useState({ reviewed: 0, again: 0 });
   const [busy, setBusy] = useState(false);
 
@@ -50,15 +50,13 @@ export function useReviewSession(scope: Scope) {
     if (finished) void telemetry.track("review_session_done", { cards: done.reviewed, again: done.again });
   }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Next-interval labels for the rating buttons ("10m", "3d"…), computed per card.
+  // When "Next card" brings the current card back ("10 minutes", "3 days"…).
   useEffect(() => {
     if (!current) return;
     const now = new Date();
-    void previewDue(current, now).then((p) =>
-      setPreview({ id: current.id, labels: { 1: formatInterval(now, p[1]), 2: formatInterval(now, p[2]), 3: formatInterval(now, p[3]), 4: formatInterval(now, p[4]) } }),
-    );
+    void previewDue(current, now).then((p) => setPreview({ id: current.id, label: formatInterval(now, p[3]) }));
   }, [current]);
-  const intervals = preview && current && preview.id === current.id && preview.labels ? preview.labels : null;
+  const nextIn = preview && preview.id === current?.id ? preview.label : null;
 
   const rate = useCallback(
     async (grade: Grade) => {
@@ -77,5 +75,5 @@ export function useReviewSession(scope: Scope) {
     [current, busy],
   );
 
-  return { queue, current, revealed, reveal: () => setRevealed(true), rate, intervals, done, busy, remaining: queue?.length ?? 0 };
+  return { queue, current, revealed, reveal: () => setRevealed(true), rate, nextIn, done, remaining: queue?.length ?? 0 };
 }

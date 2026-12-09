@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import { icons, ON_SWATCH } from "@/theme/tokens";
 
 import { cn } from "./cn";
+import { radioKeys } from "./radioKeys";
 
 /** Colour choice as a labelled radio group; the check mark shows selection without colour. */
 export function SwatchPicker({
@@ -17,13 +18,15 @@ export function SwatchPicker({
   options: readonly { hex: string; name: string }[];
   onChange: (hex: string) => void;
 }) {
+  const keys = radioKeys(options.findIndex((c) => c.hex.toLowerCase() === value.toLowerCase()));
   return (
-    <View role="radiogroup" accessibilityLabel={label} className="flex-row flex-wrap gap-2">
-      {options.map((c) => {
+    <View role="radiogroup" accessibilityLabel={label} className="flex-row flex-wrap gap-2" {...keys.group}>
+      {options.map((c, i) => {
         const selected = c.hex.toLowerCase() === value.toLowerCase();
         return (
           <Pressable
             key={c.hex}
+            {...keys.option(i)}
             role="radio"
             aria-checked={selected}
             accessibilityLabel={c.name}

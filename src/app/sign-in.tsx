@@ -13,6 +13,7 @@ import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { TextField } from "@/ui/TextField";
 import { Toggle } from "@/ui/Toggle";
+import { usePageTitle } from "@/ui/usePageTitle";
 
 type Step = "email" | "code" | "password";
 
@@ -33,6 +34,7 @@ export default function SignInScreen() {
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const captcha = useTurnstile();
+  usePageTitle("Sign in");
 
   // This screen stays open to local users ("Sign in to sync"), so choosing local mode must leave it.
   const openedSignedOut = useRef(state === "signed-out");

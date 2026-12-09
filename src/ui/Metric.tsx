@@ -11,7 +11,7 @@ export function Metric({ label, value, caption, lead, children, className }: { l
       <Text variant="meta" tone="muted">
         {label}
       </Text>
-      <Text variant={lead ? "metric-lg" : "metric"} role={undefined}>
+      <Text variant={lead ? "metric-lg" : "metric"} className="mt-auto">
         {value ?? "–"}
       </Text>
       {caption ? (

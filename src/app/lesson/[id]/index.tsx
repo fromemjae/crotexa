@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { Link, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import type { ComponentType } from "react";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -100,6 +100,7 @@ export default function LessonScreen() {
       header={
         <ScreenHeader
           eyebrow={subject?.title}
+          title={lesson.title}
           backLabel={subject ? `Back to ${subject.title}` : "Back"}
           actions={
             <>
@@ -151,18 +152,20 @@ export default function LessonScreen() {
           {rows
             .filter((r) => r.show)
             .map((r) => (
-              <PressableCard key={r.title} onPress={() => router.push(r.href)} className="min-h-area-sm flex-row items-center gap-4 px-4 py-4">
-                <r.icon size={icons.md} color={colors.accent} strokeWidth={icons.stroke} />
-                <View className="flex-1 gap-0.5">
-                  <Text variant="heading">
-                    {r.title}
-                  </Text>
-                  <Text variant="caption" tone="muted">
-                    {r.meta}
-                  </Text>
-                </View>
-                <ChevronRight size={icons.md} color={colors.faint} strokeWidth={icons.stroke} />
-              </PressableCard>
+              <Link key={r.title} href={r.href} asChild>
+                <PressableCard className="min-h-area-sm flex-row items-center gap-4 px-4 py-4">
+                  <r.icon size={icons.md} color={colors.accent} strokeWidth={icons.stroke} />
+                  <View className="flex-1 gap-0.5">
+                    <Text variant="heading">
+                      {r.title}
+                    </Text>
+                    <Text variant="caption" tone="muted">
+                      {r.meta}
+                    </Text>
+                  </View>
+                  <ChevronRight size={icons.md} color={colors.faint} strokeWidth={icons.stroke} />
+                </PressableCard>
+              </Link>
             ))}
         </View>
       </View>

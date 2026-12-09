@@ -98,12 +98,13 @@ export async function retrievability(row: SchedulableRow, now: Date): Promise<nu
 
 /** "1m", "10m", "2h", "3d", "2mo", "1y" */
 export function formatInterval(from: Date, to: Date): string {
+  const say = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
   const min = Math.max(1, Math.round((to.getTime() - from.getTime()) / 60_000));
-  if (min < 60) return `${min}m`;
+  if (min < 60) return say(min, "minute");
   const h = Math.round(min / 60);
-  if (h < 24) return `${h}h`;
+  if (h < 24) return say(h, "hour");
   const d = Math.round(h / 24);
-  if (d < 30) return `${d}d`;
+  if (d < 30) return say(d, "day");
   const mo = Math.round(d / 30);
-  return mo < 12 ? `${mo}mo` : `${Math.round((d / 365) * 10) / 10}y`;
+  return mo < 12 ? say(mo, "month") : say(Math.round((d / 365) * 10) / 10, "year");
 }

@@ -25,7 +25,7 @@ Effective ${LEGAL.effective}. This notice follows the Philippine Data Privacy Ac
 
 **On your phone:** subjects, lesson text, reviewers, cards, questions, answers and review history. If you add your own Gemini key, it stays only on this phone.
 
-**In your account (only if you sign in):** the same study data, your email address, reminder time and time zone, so it can follow you to another device. It is kept in a database hosted by Supabase, and only you can read it through the app. Weekly encrypted backups are kept for up to four weeks.
+**In your account (only if you sign in):** the same study data, your email address, the name you choose, reminder time and time zone, so it can follow you to another device. It is kept in a database hosted by Supabase, and only you can read it through the app. Weekly encrypted backups are kept for up to four weeks.
 
 **Original files:** stored in your account only when you turn on "Keep the original file".
 

@@ -3,11 +3,10 @@ import { Platform } from "react-native";
 import { env } from "@/config/env";
 import { PUSH } from "@/config/push";
 import { db, getMeta, setMeta } from "@/data/local/db";
-import { patchRow, putRows } from "@/data/local/mutations";
 import { supabase } from "@/data/remote/supabase";
-import type { Lesson, Profile } from "@/data/types";
+import { updateProfile } from "@/data/repos/profile";
+import type { Lesson } from "@/data/types";
 import { installEnv } from "@/lib/platform/installEnv";
-import { nowIso } from "@/lib/time";
 import { b64urlDecode, b64urlEncode } from "@/push/webpush";
 
 /**
@@ -78,10 +77,7 @@ export const loadPushEnabled = async () =>
 
 export async function setDailyReminder(userId: string, time: string | null): Promise<void> {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Manila";
-  const patch = { daily_reminder_time: time, timezone };
-  if (await patchRow<Profile>("profiles", userId, patch)) return;
-  const now = nowIso(); // profile not pulled yet
-  await putRows<Profile>("profiles", [{ id: userId, display_name: null, output_language: "en", created_at: now, updated_at: now, ...patch }]);
+  await updateProfile(userId, { daily_reminder_time: time, timezone });
 }
 
 /** A reviewer just finished: banner on Today until opened, plus a notification if the app is in the background. */

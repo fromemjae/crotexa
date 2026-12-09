@@ -4,6 +4,7 @@ import { Modal, Platform, Pressable, ScrollView, useWindowDimensions, View } fro
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { APP } from "@/config/app";
+import { useAccount } from "@/features/auth/useAccount";
 import { useSubjectSummaries, type SubjectSummary } from "@/features/subjects/useSubjects";
 import { useTheme } from "@/theme/ThemeProvider";
 import { DOCK_FROM, icons, motion, spacing } from "@/theme/tokens";
@@ -88,6 +89,38 @@ function PanelLink({
   );
 }
 
+/** Who is signed in, at the foot of the panel. Opens the account settings. */
+function PanelAccount({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
+  const account = useAccount();
+  if (!account) return null;
+  return (
+    <View className="border-t border-hairline px-3 py-2">
+      <Link href="/settings" asChild dismissTo onPress={onNavigate}>
+        <Pressable
+          role="link"
+          className={cn("h-row flex-row items-center rounded-md transition-colors duration-fast hover:bg-hover active:bg-pressed", collapsed ? "w-12" : "w-full")}
+        >
+          <View className="w-12 items-center">
+            <View aria-hidden className="h-9 w-9 items-center justify-center rounded-full bg-accent">
+              <Text variant="label" tone="on-accent" className="font-sans-semibold">
+                {[...account.name][0]!.toUpperCase()}
+              </Text>
+            </View>
+          </View>
+          <View className={cn("absolute left-12 w-44 pl-1 transition-opacity duration-base", collapsed ? "opacity-0" : "opacity-100")}>
+            <Text variant="label" numberOfLines={1} className="font-sans-semibold">
+              {account.name}
+            </Text>
+            <Text variant="meta" tone="muted" numberOfLines={1}>
+              {account.email ?? "Signed in"}
+            </Text>
+          </View>
+        </Pressable>
+      </Link>
+    </View>
+  );
+}
+
 function PanelBody({ collapsed, subjects, toggle, onNavigate }: { collapsed: boolean; subjects: SubjectSummary[]; toggle: ReactNode; onNavigate?: () => void }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -147,6 +180,7 @@ function PanelBody({ collapsed, subjects, toggle, onNavigate }: { collapsed: boo
           </View>
         ) : null}
       </ScrollView>
+      <PanelAccount collapsed={collapsed} onNavigate={onNavigate} />
     </View>
   );
 }
@@ -228,6 +262,17 @@ export function PanelShell({ enabled, children }: { enabled: boolean; children: 
     <PanelContext.Provider value={value}>
       <View className="flex-1 overflow-hidden bg-paper">
         {docked ? (
+          <Pressable
+            role="button"
+            onPress={() => (page.current as unknown as HTMLElement | null)?.focus()}
+            className="cx-skip absolute left-3 top-2 z-50 min-h-touch justify-center rounded-md bg-accent px-4"
+          >
+            <Text variant="label" tone="on-accent">
+              Skip to main content
+            </Text>
+          </Pressable>
+        ) : null}
+        {docked ? (
           <View className="absolute bottom-0 left-0 top-0 w-panel">
             <PanelBody
               collapsed={collapsed}
@@ -236,7 +281,7 @@ export function PanelShell({ enabled, children }: { enabled: boolean; children: 
             />
           </View>
         ) : null}
-        <View ref={page} role="main" className={cn("flex-1 bg-paper", docked && "border-l border-hairline")} style={{ marginLeft: offset }}>
+        <View ref={page} role="main" tabIndex={-1} className={cn("flex-1 bg-paper", docked && "border-l border-hairline")} style={{ marginLeft: offset }}>
           {children}
         </View>
       </View>

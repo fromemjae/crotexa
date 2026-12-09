@@ -8,7 +8,7 @@ import { cn } from "./cn";
 
 type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
-/** Square 44px icon control. `label` is required: it is the screen-reader name. */
+/** Square 48px icon control. `label` is required: it is the screen-reader name. */
 export function IconButton({
   icon: Icon,
   label,
@@ -26,7 +26,6 @@ export function IconButton({
         "h-touch min-w-touch items-center justify-center rounded-md transition-all duration-fast hover:bg-hover active:bg-pressed active:scale-press",
         className,
       )}
-      hitSlop={4}
       {...rest}
     >
       <Icon size={icons.md} color={color} strokeWidth={icons.stroke} />

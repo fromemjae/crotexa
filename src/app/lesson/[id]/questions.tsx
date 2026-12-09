@@ -141,7 +141,7 @@ export default function QuestionsScreen() {
     });
 
   return (
-    <Screen header={<ScreenHeader eyebrow="Questions" backLabel={`Back to ${lesson.title}`} />}>
+    <Screen header={<ScreenHeader eyebrow="Questions" title={`Questions: ${lesson.title}`} backLabel={`Back to ${lesson.title}`} />}>
       <View className="gap-1 pb-5 pt-4">
         <Text variant="title">{lesson.title}</Text>
         <Text variant="caption" tone="muted" className="max-w-measure">

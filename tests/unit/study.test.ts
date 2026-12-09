@@ -52,9 +52,9 @@ describe("FSRS scheduling (ts-fsrs v6, FSRS-6)", () => {
     const reviewed = card("c", { fsrs_state: 2, stability: 8, difficulty: 5, reps: 3, last_reviewed_at: iso(NOW.getTime() - 8 * DAY) });
     const p = await previewDue(reviewed, NOW);
     expect(p[1] < p[2] && p[2] < p[3] && p[3] < p[4]).toBe(true);
-    expect(formatInterval(NOW, new Date(NOW.getTime() + 10 * 60_000))).toBe("10m");
-    expect(formatInterval(NOW, new Date(NOW.getTime() + 3 * DAY))).toBe("3d");
-    expect(formatInterval(NOW, new Date(NOW.getTime() + 90 * DAY))).toBe("3mo");
+    expect(formatInterval(NOW, new Date(NOW.getTime() + 10 * 60_000))).toBe("10 minutes");
+    expect(formatInterval(NOW, new Date(NOW.getTime() + 3 * DAY))).toBe("3 days");
+    expect(formatInterval(NOW, new Date(NOW.getTime() + 90 * DAY))).toBe("3 months");
   });
 
   it("computes retrievability that decays with time", async () => {

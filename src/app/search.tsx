@@ -1,5 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useRouter, type Href } from "expo-router";
+import { Link, type Href } from "expo-router";
 import { useDeferredValue, useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -33,7 +33,6 @@ function hrefFor(h: SearchHit): Href {
 }
 
 export default function SearchScreen() {
-  const router = useRouter();
   const [query, setQuery] = useState("");
   const q = useDeferredValue(query);
   const hits = useLiveQuery(() => searchLibrary(q), [q]);
@@ -60,14 +59,16 @@ export default function SearchScreen() {
               {title}
             </Text>
             {group.map((h) => (
-              <Pressable key={h.id} role="link" onPress={() => router.push(hrefFor(h))} className="min-h-field justify-center gap-0.5 border-b border-hairline py-3 hover:bg-hover">
-                <Text variant="label" numberOfLines={2}>
-                  {h.title}
-                </Text>
-                <Text variant="caption" tone="muted" numberOfLines={2}>
-                  {h.snippet}
-                </Text>
-              </Pressable>
+              <Link key={h.id} href={hrefFor(h)} asChild>
+                <Pressable role="link" className="min-h-field justify-center gap-0.5 border-b border-hairline py-3 hover:bg-hover">
+                  <Text variant="label" numberOfLines={2}>
+                    {h.title}
+                  </Text>
+                  <Text variant="caption" tone="muted" numberOfLines={2}>
+                    {h.snippet}
+                  </Text>
+                </Pressable>
+              </Link>
             ))}
           </View>
         );

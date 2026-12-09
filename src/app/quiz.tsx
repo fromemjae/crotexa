@@ -15,6 +15,7 @@ import { cn } from "@/ui/cn";
 import { EmptyState } from "@/ui/EmptyState";
 import { Check, CircleX, Clock } from "@/ui/icons";
 import { ProgressBar } from "@/ui/ProgressBar";
+import { onControl, radioKeys } from "@/ui/radioKeys";
 import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 import { Text } from "@/ui/Text";
@@ -110,7 +111,7 @@ export default function QuizScreen() {
       }
       const n = Number(e.key);
       if (n >= 1 && n <= q.shownOptions.length) choose(q.shownOptions[n - 1]!);
-      else if (e.key === "Enter") {
+      else if (e.key === "Enter" && !onControl(t)) {
         if (instant && !isChecked) void check();
         else next();
       }
@@ -134,6 +135,7 @@ export default function QuizScreen() {
   }
 
   const correct = checked[q.id];
+  const keys = radioKeys(q.shownOptions.indexOf(answer));
   const answeredCount = Object.keys(instant ? checked : answers).length;
 
   return (
@@ -179,7 +181,7 @@ export default function QuizScreen() {
             returnKeyType="done"
           />
         ) : (
-          <View role="radiogroup" accessibilityLabel="Choices" className="gap-2">
+          <View role="radiogroup" accessibilityLabel="Choices" className="gap-2" {...keys.group}>
             {q.shownOptions.map((o, i) => {
               const selected = answer === o;
               const isRight = isChecked && o.toLowerCase() === q.correct_answer.toLowerCase();
@@ -187,6 +189,7 @@ export default function QuizScreen() {
               return (
                 <Pressable
                   key={o}
+                  {...keys.option(i)}
                   role="radio"
                   aria-checked={selected}
                   accessibilityLabel={`${o}${isRight ? ", correct answer" : isWrongPick ? ", your answer, incorrect" : ""}`}
@@ -194,12 +197,15 @@ export default function QuizScreen() {
                   onPress={() => choose(o)}
                   className={cn(
                     "min-h-field flex-row items-center gap-3 rounded-md border px-4 py-3 transition-colors duration-fast",
-                    isRight ? "border-success/60 bg-success/10" : isWrongPick ? "border-danger/60 bg-danger/10" : selected ? "border-accent bg-accent/10" : "border-hairline bg-surface hover:bg-hover",
+                    isRight ? "border-success bg-surface" : isWrongPick ? "border-danger bg-surface" : selected ? "border-accent bg-accent-wash" : "border-outline bg-surface hover:bg-hover",
                   )}
                 >
-                  <Text variant="meta" tone="faint" className="w-4">
+                  <Text variant="meta" tone="muted" className="hidden w-4 lg:flex">
                     {i + 1}
                   </Text>
+                  <View className={cn("h-5 w-5 items-center justify-center rounded-full border-2", selected ? "border-accent" : "border-outline")}>
+                    {selected ? <View className="h-2.5 w-2.5 rounded-full bg-accent" /> : null}
+                  </View>
                   <Text variant="body" className="flex-1">
                     {o}
                   </Text>
@@ -211,7 +217,7 @@ export default function QuizScreen() {
         )}
 
         {instant && isChecked ? (
-          <View className={cn("gap-2 rounded-lg border p-4", correct ? "border-success/40" : "border-danger/40")} role="status" aria-live="polite">
+          <View className={cn("gap-2 rounded-lg border p-4", correct ? "border-success" : "border-danger")} role="status" aria-live="polite">
             <Text variant="label" tone={correct ? "success" : "danger"}>
               {correct ? "Correct" : `Not quite. Answer: ${q.correct_answer}`}
             </Text>
@@ -247,7 +253,7 @@ export default function QuizScreen() {
               {index < items.length - 1 ? <Button label="Submit now" variant="ghost" onPress={() => void submit()} /> : null}
             </View>
           ) : null}
-          <Text variant="caption" tone="faint">
+          <Text variant="caption" tone="muted" className="hidden lg:flex">
             {q.question_type === "identification" ? "Enter checks" : `Keys 1–${q.shownOptions.length} choose · Enter ${instant ? "checks" : "goes next"}`}
           </Text>
         </View>

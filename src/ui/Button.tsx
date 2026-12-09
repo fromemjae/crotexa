@@ -12,7 +12,7 @@ type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: num
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const base =
-  "min-h-touch flex-row items-center justify-center gap-2 rounded-md px-4 transition-all duration-fast active:scale-press disabled:opacity-disabled";
+  "min-h-touch flex-row items-center justify-center gap-2 rounded-md px-4 py-2 transition-all duration-fast active:scale-press disabled:opacity-disabled";
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-accent hover:bg-accent-hover",
@@ -59,9 +59,8 @@ export function Button({
       </View>
       <Text
         variant="label"
-        className=""
+        className="shrink text-center" // long labels wrap when text is large; they are never cut off
         style={{ color: fg }}
-        numberOfLines={1}
       >
         {label}
       </Text>

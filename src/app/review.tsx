@@ -5,26 +5,24 @@ import { Platform, Pressable, View } from "react-native";
 import { useReviewSession } from "@/features/review/useReviewSession";
 import type { Grade } from "@/study/fsrs";
 import { Button } from "@/ui/Button";
-import { cn } from "@/ui/cn";
 import { EmptyState } from "@/ui/EmptyState";
-import { CircleCheck } from "@/ui/icons";
+import { CircleCheck, RotateCcw } from "@/ui/icons";
 import { ProgressBar } from "@/ui/ProgressBar";
+import { onControl } from "@/ui/radioKeys";
 import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 import { Text } from "@/ui/Text";
 import { useTheme } from "@/theme/ThemeProvider";
 import { icons } from "@/theme/tokens";
 
-const GRADES: { grade: Grade; label: string; key: string; tone: string }[] = [
-  { grade: 1, label: "Again", key: "1", tone: "border-danger/40" },
-  { grade: 2, label: "Hard", key: "2", tone: "border-hairline" },
-  { grade: 3, label: "Good", key: "3", tone: "border-accent/50" },
-  { grade: 4, label: "Easy", key: "4", tone: "border-hairline" },
-];
+/** FSRS grades behind the two buttons: "Good" and "Again". */
+const KNOWN: Grade = 3;
+const AGAIN: Grade = 1;
 
 /**
- * Daily review (plan §8.D): FSRS on the phone. Show the question, recall, reveal, then rate
- * how well you remembered. Space reveals; 1–4 rate. Works offline; ratings sync later.
+ * Daily review (plan §8.D): FSRS on the phone. Show the question, reveal the answer, move on. Nobody
+ * is asked to grade themselves: "Next card" schedules the card as known, "Study again" brings it
+ * back soon. Space or Enter does the main action. Works offline; reviews sync later.
  */
 export default function ReviewScreen() {
   const { lesson, subject } = useLocalSearchParams<{ lesson?: string; subject?: string }>();
@@ -36,16 +34,10 @@ export default function ReviewScreen() {
   useEffect(() => {
     if (Platform.OS !== "web") return;
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
-      if (!s.current) return;
-      if (!s.revealed && (e.key === " " || e.key === "Enter")) {
-        e.preventDefault();
-        s.reveal();
-      } else if (s.revealed && ["1", "2", "3", "4"].includes(e.key)) {
-        e.preventDefault();
-        void s.rate(Number(e.key) as Grade);
-      }
+      if ((e.key !== " " && e.key !== "Enter") || e.repeat || !s.current || onControl(e.target)) return;
+      e.preventDefault();
+      if (s.revealed) void s.rate(KNOWN);
+      else s.reveal();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -79,63 +71,39 @@ export default function ReviewScreen() {
             </Text>
           </View>
 
+          {/* Tapping the card is a shortcut; the button below is the control for keyboards and screen readers. */}
           <Pressable
-            role="button"
+            tabIndex={-1}
             disabled={s.revealed}
             onPress={s.reveal}
-            className="min-h-[340px] justify-center gap-5 rounded-lg border border-hairline bg-surface p-6"
+            className="min-h-[340px] justify-center gap-5 rounded-lg border border-outline bg-surface p-6"
           >
             <Text variant="title" className="text-center">
               {s.current.front_text}
             </Text>
-            {s.revealed ? (
-              <>
-                <View className="h-px w-16 self-center bg-hairline" />
-                <Text variant="reading" className="text-center">
-                  {s.current.back_text}
-                </Text>
-              </>
-            ) : (
-              <Text variant="caption" tone="faint" className="text-center">
-                Recall the answer, then tap to check
-              </Text>
-            )}
+            <View aria-live="polite" className="gap-5">
+              {s.revealed ? (
+                <>
+                  <View className="h-px w-16 self-center bg-outline" />
+                  <Text variant="reading" className="text-center">
+                    {s.current.back_text}
+                  </Text>
+                </>
+              ) : null}
+            </View>
           </Pressable>
 
-          {s.revealed ? (
-            <View className="gap-2">
-              <Text variant="label" tone="muted">
-                How well did you remember?
-              </Text>
-              <View className="flex-row gap-2">
-                {GRADES.map((g) => (
-                  <Pressable
-                    key={g.grade}
-                    role="button"
-                    accessibilityLabel={`${g.label}${s.intervals ? `, next in ${s.intervals[g.grade]}` : ""}`}
-                    disabled={s.busy}
-                    onPress={() => void s.rate(g.grade)}
-                    className={cn("min-h-row flex-1 items-center justify-center gap-0.5 rounded-md border bg-surface transition-all duration-fast hover:bg-hover active:scale-press", g.tone)}
-                  >
-                    <Text variant="label">{g.label}</Text>
-                    <Text variant="meta" tone="muted">
-                      {s.intervals?.[g.grade] ?? " "}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Text variant="caption" tone="faint">
-                Keys 1–4 rate
-              </Text>
-            </View>
-          ) : (
-            <>
-              <Button label="Show answer" onPress={s.reveal} />
-              <Text variant="caption" tone="faint">
-                Space shows the answer
-              </Text>
-            </>
-          )}
+          <View className="gap-3">
+            {/* One button that changes its label, so keyboard focus stays put from card to card.
+                Never disabled: that would drop the focus, and `rate` ignores a second press while saving. */}
+            <Button label={s.revealed ? "Next card" : "Show answer"} onPress={() => (s.revealed ? void s.rate(KNOWN) : s.reveal())} />
+            {s.revealed ? <Button label="Study again" icon={RotateCcw} variant="secondary" onPress={() => void s.rate(AGAIN)} /> : null}
+            <Text variant="caption" tone="muted">
+              {s.revealed
+                ? `Next card brings this one back${s.nextIn ? ` in ${s.nextIn}` : " later"}. Study again repeats it soon.`
+                : "Think of the answer first, then check it."}
+            </Text>
+          </View>
         </View>
       )}
     </Screen>

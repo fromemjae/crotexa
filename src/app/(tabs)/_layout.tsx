@@ -23,25 +23,25 @@ export default function TabsLayout() {
           ...(Platform.OS === "web" ? { minHeight: 56 } : {}),
           ...(docked ? { display: "none" as const } : {}),
         },
-        tabBarLabelStyle: { fontFamily: fontFamilies.sansMedium, fontSize: typeScale.meta[0] },
+        tabBarLabelStyle: { fontFamily: fontFamilies.sansMedium, fontSize: typeScale.meta[0], maxWidth: 80, alignSelf: "center" }, // past the tab's own padding: "Dashboard" fits a 320px phone
         sceneStyle: { backgroundColor: colors.paper },
       }}
     >
       <Tabs.Screen
         name="index"
-        options={{ title: "Dashboard", tabBarIcon: ({ color }) => <LayoutDashboard color={color} size={icons.md} strokeWidth={icons.stroke} /> }}
+        options={{ title: "Dashboard", tabBarIcon: ({ color, focused }) => <LayoutDashboard color={color} size={icons.md} strokeWidth={focused ? icons.strokeBold : icons.stroke} /> }}
       />
       <Tabs.Screen
         name="subjects"
-        options={{ title: "Subjects", tabBarIcon: ({ color }) => <Library color={color} size={icons.md} strokeWidth={icons.stroke} /> }}
+        options={{ title: "Subjects", tabBarIcon: ({ color, focused }) => <Library color={color} size={icons.md} strokeWidth={focused ? icons.strokeBold : icons.stroke} /> }}
       />
       <Tabs.Screen
         name="progress"
-        options={{ title: "Progress", tabBarIcon: ({ color }) => <ChartColumn color={color} size={icons.md} strokeWidth={icons.stroke} /> }}
+        options={{ title: "Progress", tabBarIcon: ({ color, focused }) => <ChartColumn color={color} size={icons.md} strokeWidth={focused ? icons.strokeBold : icons.stroke} /> }}
       />
       <Tabs.Screen
         name="settings"
-        options={{ title: "Settings", tabBarIcon: ({ color }) => <Settings2 color={color} size={icons.md} strokeWidth={icons.stroke} /> }}
+        options={{ title: "Settings", tabBarIcon: ({ color, focused }) => <Settings2 color={color} size={icons.md} strokeWidth={focused ? icons.strokeBold : icons.stroke} /> }}
       />
     </Tabs>
   );

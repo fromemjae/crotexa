@@ -29,7 +29,7 @@ export async function openSampleSubject(page: Page) {
 export async function pickLecture(page: Page) {
   await page.getByRole("button", { name: "Add lesson" }).click();
   const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("link", { name: /Choose a file/ }).click();
+  await page.getByRole("button", { name: /Choose a file/ }).click();
   await (await chooser).setFiles("tests/e2e/fixtures/Respiration Lecture.pdf");
   await expect(page.getByLabel("Lesson title")).toHaveValue("Respiration Lecture", { timeout: 30_000 });
 }

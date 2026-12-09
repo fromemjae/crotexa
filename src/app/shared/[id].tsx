@@ -18,6 +18,7 @@ import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { EmptyState } from "@/ui/EmptyState";
 import { Check } from "@/ui/icons";
 import { Markdown } from "@/ui/Markdown";
+import { radioKeys } from "@/ui/radioKeys";
 import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 import { Text } from "@/ui/Text";
@@ -104,6 +105,8 @@ function DeckView({ id }: { id: string }) {
     );
 
   const { title, deck, mine } = loaded.deck;
+  const choices = [...(subjects ?? []).map((s) => ({ id: s.id, title: s.title })), { id: NEW, title: "A new subject, “Shared with me”" }];
+  const keys = radioKeys(choices.findIndex((c) => c.id === target));
   const add = async () => {
     setBusy(true);
     const lessonId = await addDeck(id, title, deck, target === NEW ? { newSubject: "Shared with me", color: DEFAULT_SUBJECT_COLOR } : { subjectId: target });
@@ -133,9 +136,9 @@ function DeckView({ id }: { id: string }) {
         ) : (
           <>
             <Text variant="label">Add it to</Text>
-            <View role="radiogroup" accessibilityLabel="Subject" className="border-t border-hairline">
-              {[...(subjects ?? []).map((s) => ({ id: s.id, title: s.title })), { id: NEW, title: "A new subject, “Shared with me”" }].map((s) => (
-                <Pressable key={s.id} role="radio" aria-checked={target === s.id} onPress={() => setTarget(s.id)} className="min-h-field flex-row items-center justify-between gap-3 border-b border-hairline py-3">
+            <View role="radiogroup" accessibilityLabel="Subject" className="border-t border-hairline" {...keys.group}>
+              {choices.map((s, i) => (
+                <Pressable key={s.id} {...keys.option(i)} role="radio" aria-checked={target === s.id} onPress={() => setTarget(s.id)} className="min-h-field flex-row items-center justify-between gap-3 border-b border-hairline py-3">
                   <Text variant="body" className="flex-1">
                     {s.title}
                   </Text>

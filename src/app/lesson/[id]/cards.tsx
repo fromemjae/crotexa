@@ -15,6 +15,7 @@ import { Button } from "@/ui/Button";
 import { EmptyState } from "@/ui/EmptyState";
 import { IconButton } from "@/ui/IconButton";
 import { ChevronLeft, ChevronRight, Flag, Pencil, Plus, RotateCcw, Shuffle, TriangleAlert } from "@/ui/icons";
+import { onControl } from "@/ui/radioKeys";
 import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 import { StatusBadge } from "@/ui/StatusBadge";
@@ -31,9 +32,9 @@ function shuffled<T>(items: T[]): T[] {
 
 function Face({ side, text, flagged }: { side: "Question" | "Answer"; text: string; flagged: boolean }) {
   return (
-    <View className={`h-full w-full justify-between rounded-lg border p-6 ${side === "Answer" ? "border-accent/40 bg-surface" : "border-hairline bg-surface"}`}>
+    <View className={`h-full w-full justify-between rounded-lg border p-6 ${side === "Answer" ? "border-accent bg-surface" : "border-outline bg-surface"}`}>
       <View className="flex-row items-center justify-between">
-        <Text variant="meta" tone={side === "Answer" ? "accent" : "faint"}>
+        <Text variant="meta" tone={side === "Answer" ? "accent" : "muted"}>
           {side}
         </Text>
         {flagged ? <StatusBadge label="Flagged" tone="danger" /> : null}
@@ -50,7 +51,7 @@ function Face({ side, text, flagged }: { side: "Question" | "Answer"; text: stri
 
 /**
  * Flashcard deck (plan §8): tap or Space to flip, arrows to move, shuffle, and per-card
- * edit / flag / regenerate. Spaced-repetition rating arrives with the Phase 3 review queue.
+ * edit / flag / regenerate. Browsing only: scheduling happens in the daily review.
  */
 export default function CardsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -88,7 +89,7 @@ export default function CardsScreen() {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable) || editing || flagging) return;
       if (e.key === " " || e.key === "Enter") {
-        if (t?.getAttribute("role") === "button" && t.getAttribute("aria-label") !== "Flashcard") return;
+        if (onControl(t)) return; // the focused button acts by itself
         e.preventDefault();
         setFlipped((f) => !f);
       } else if (e.key === "ArrowRight") go(1);
@@ -106,6 +107,7 @@ export default function CardsScreen() {
       header={
         <ScreenHeader
           eyebrow="Flashcards"
+          title={`Flashcards: ${lesson.title}`}
           backLabel={`Back to ${lesson.title}`}
           actions={
             <>
@@ -149,9 +151,9 @@ export default function CardsScreen() {
           </Pressable>
 
           <View className="flex-row items-center justify-between">
-            <IconButton icon={ChevronLeft} label="Previous card" onPress={() => go(-1)} disabled={count < 2} className="border border-hairline" />
+            <IconButton icon={ChevronLeft} label="Previous card" onPress={() => go(-1)} disabled={count < 2} className="border border-outline" />
             <Button label={flipped ? "Show question" : "Show answer"} variant="secondary" icon={RotateCcw} onPress={() => setFlipped((f) => !f)} />
-            <IconButton icon={ChevronRight} label="Next card" onPress={() => go(1)} disabled={count < 2} className="border border-hairline" />
+            <IconButton icon={ChevronRight} label="Next card" onPress={() => go(1)} disabled={count < 2} className="border border-outline" />
           </View>
 
           {regen.error ? <Banner icon={TriangleAlert} tone="warning" title="Couldn't regenerate" body={regen.error} /> : null}
@@ -167,7 +169,7 @@ export default function CardsScreen() {
               <Button label="Regenerate" icon={RotateCcw} variant="ghost" loading={regen.busyId === card.id} onPress={() => void regen.run("flashcard", card.id)} />
             ) : null}
           </View>
-          <Text variant="caption" tone="faint">
+          <Text variant="caption" tone="muted" className="hidden lg:flex">
             Space flips · ← → move between cards
           </Text>
         </View>

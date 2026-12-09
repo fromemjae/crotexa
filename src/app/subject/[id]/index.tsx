@@ -42,6 +42,7 @@ export default function SubjectScreen() {
       header={
         <ScreenHeader
           eyebrow="Subject"
+          title={subject?.title}
           actions={
             subject ? (
               <>

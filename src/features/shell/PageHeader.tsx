@@ -5,10 +5,12 @@ import { IconButton } from "@/ui/IconButton";
 import { Menu } from "@/ui/icons";
 import { usePanel } from "@/ui/panelContext";
 import { Text } from "@/ui/Text";
+import { usePageTitle } from "@/ui/usePageTitle";
 
 /** Top of every tab screen: side panel button (when it isn't docked), small line, title, one action. */
 export function PageHeader({ title, eyebrow, description, aside, action }: { title: string; eyebrow?: string; description?: string; aside?: ReactNode; action?: ReactNode }) {
   const { docked, openDrawer } = usePanel();
+  usePageTitle(title);
   return (
     <View className="gap-2 pb-6 pt-4">
       <View className="min-h-touch flex-row items-center justify-between gap-3">

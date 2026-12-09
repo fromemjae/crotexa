@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { useLocally } from "./helpers";
+import { rowsOf } from "./backend";
+import { newEmail, signIn, useLocally } from "./helpers";
 
 const desktop = { viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 };
 const main = (page: Page) => page.getByRole("main").first();
@@ -68,6 +69,34 @@ test.describe("docked side panel", () => {
     await expect(nav).toBeVisible();
   });
 
+  test("shows who is signed in, and follows a name change", async ({ page }) => {
+    const email = newEmail("ok");
+    await signIn(page, email);
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByText("Test", { exact: true })).toBeVisible(); // the profile's name
+    await nav.getByRole("link", { name: /^Test / }).click();
+    await page.getByLabel("Your name").fill("Maya Santos");
+    await page.getByRole("button", { name: "Save name" }).click();
+    await expect(page.getByText("Name saved.")).toBeVisible();
+    await expect(nav.getByText("Maya Santos")).toBeVisible();
+    await expect.poll(async () => (await rowsOf(email, "profiles"))[0]?.display_name).toBe("Maya Santos");
+    await page.waitForTimeout(500);
+    expect(await axe(page)).toEqual([]);
+    await page.getByRole("button", { name: "Collapse side panel" }).click();
+    await expect(nav.getByRole("link", { name: /^Maya Santos/ })).toBeVisible();
+  });
+
+  test("no account, no name; a skip link jumps past the panel", async ({ page }) => {
+    await useLocally(page);
+    await expect(page.getByRole("navigation", { name: "Main" }).locator('a[href="/settings"]')).toHaveCount(1); // only the Settings link
+    const skip = page.getByRole("button", { name: "Skip to main content" });
+    await expect(skip).not.toBeInViewport();
+    await skip.focus();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press("Enter");
+    await expect(main(page)).toBeFocused();
+  });
+
   test("reduced motion moves the page at once", async ({ page }) => {
     await watchSlides(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -118,5 +147,7 @@ test("the dashboard fits every width", async ({ page }) => {
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${width}px`).toBeLessThanOrEqual(0);
     await expect(page.getByRole("tablist")).toBeVisible({ visible: width < 1024 });
+    const cut = await page.getByRole("tablist").getByText("Dashboard").evaluateAll((els) => els.some((el) => el.scrollWidth > el.clientWidth));
+    expect(cut, `tab label cut off at ${width}px`).toBe(false);
   }
 });

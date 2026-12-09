@@ -39,6 +39,8 @@ function withOverlap(c: Cursor | null): Cursor | null {
 
 export class SyncEngine {
   private running: Promise<SyncResult> | null = null;
+  /** Someone asked for a sync while one was running. */
+  private again = false;
 
   constructor(
     private readonly db: CortexaDB,
@@ -49,19 +51,37 @@ export class SyncEngine {
     return this.db.outbox.count();
   }
 
-  /** Runs push then pull; concurrent callers share one run. */
+  /**
+   * Runs push then pull. Callers share one run at a time, but a run already under way may be past
+   * its push, so a call during it adds one more pass: when the promise settles, everything queued
+   * before the call has been tried (reconnecting mid-run and signing out rely on this).
+   */
   sync(): Promise<SyncResult> {
-    if (!this.running) {
-      this.running = (async () => {
-        const pushed = await this.push();
-        const { pulled, deleted } = await this.pull();
-        await setMeta(LAST_SYNC_KEY, new Date().toISOString(), this.db);
-        return { pushed, pulled, deleted };
-      })().finally(() => {
-        this.running = null;
-      });
+    if (this.running) {
+      this.again = true;
+      return this.running;
     }
+    this.running = this.passes().finally(() => {
+      this.running = null;
+    });
     return this.running;
+  }
+
+  private async passes(): Promise<SyncResult> {
+    const total: SyncResult = { pushed: 0, pulled: 0, deleted: 0 };
+    do {
+      this.again = false;
+      try {
+        total.pushed += await this.push();
+        const { pulled, deleted } = await this.pull();
+        total.pulled += pulled;
+        total.deleted += deleted;
+        await setMeta(LAST_SYNC_KEY, new Date().toISOString(), this.db);
+      } catch (err) {
+        if (!this.again) throw err; // asked again since (e.g. back online): that pass decides
+      }
+    } while (this.again);
+    return total;
   }
 
   async push(): Promise<number> {
