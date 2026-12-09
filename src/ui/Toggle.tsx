@@ -13,7 +13,7 @@ export function Toggle({ label, hint, value, onChange, disabled }: { label: stri
       accessibilityHint={hint}
       disabled={disabled}
       onPress={() => onChange(!value)}
-      className="min-h-[48px] flex-row items-center gap-4 disabled:opacity-50"
+      className="min-h-field flex-row items-center gap-4 disabled:opacity-disabled"
     >
       <View className="flex-1 gap-0.5">
         <Text variant="label">{label}</Text>
@@ -23,8 +23,8 @@ export function Toggle({ label, hint, value, onChange, disabled }: { label: stri
           </Text>
         ) : null}
       </View>
-      <View className={cn("h-7 w-12 justify-center rounded-full border px-0.5 transition-colors duration-150", value ? "border-accent bg-accent" : "border-hairline bg-sunken")}>
-        <View className={cn("h-5.5 w-5.5 rounded-full bg-surface transition-transform duration-150", value && "translate-x-5")} style={{ width: 22, height: 22 }} />
+      <View className={cn("h-7 w-12 justify-center rounded-full border px-0.5 transition-colors duration-fast", value ? "border-accent bg-accent" : "border-outline bg-sunken")}>
+        <View className={cn("h-5 w-5 rounded-full transition-transform duration-fast", value ? "translate-x-5 bg-on-accent" : "bg-outline")} />
       </View>
     </Pressable>
   );

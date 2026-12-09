@@ -1,13 +1,15 @@
 import { Tabs } from "expo-router";
-import { BookOpen, ChartColumn, Library, Settings2 } from "@/ui/icons";
+import { ChartColumn, LayoutDashboard, Library, Settings2 } from "@/ui/icons";
 import { Platform } from "react-native";
 
-import { fontFamilies } from "@/theme/tokens";
+import { fontFamilies, icons, typeScale } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
+import { usePanel } from "@/ui/panelContext";
 
-/** Thumb-reach bottom navigation; the tab bar handles the home-indicator safe area. */
+/** Thumb-reach bottom navigation. Beside the docked side panel it would repeat the same links, so it hides. */
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const { docked } = usePanel();
   return (
     <Tabs
       screenOptions={{
@@ -19,26 +21,27 @@ export default function TabsLayout() {
           borderTopColor: colors.hairline,
           borderTopWidth: 1,
           ...(Platform.OS === "web" ? { minHeight: 56 } : {}),
+          ...(docked ? { display: "none" as const } : {}),
         },
-        tabBarLabelStyle: { fontFamily: fontFamilies.sansMedium, fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: fontFamilies.sansMedium, fontSize: typeScale.meta[0] },
         sceneStyle: { backgroundColor: colors.paper },
       }}
     >
       <Tabs.Screen
         name="index"
-        options={{ title: "Today", tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size - 2} strokeWidth={1.75} /> }}
+        options={{ title: "Dashboard", tabBarIcon: ({ color }) => <LayoutDashboard color={color} size={icons.md} strokeWidth={icons.stroke} /> }}
       />
       <Tabs.Screen
         name="subjects"
-        options={{ title: "Subjects", tabBarIcon: ({ color, size }) => <Library color={color} size={size - 2} strokeWidth={1.75} /> }}
+        options={{ title: "Subjects", tabBarIcon: ({ color }) => <Library color={color} size={icons.md} strokeWidth={icons.stroke} /> }}
       />
       <Tabs.Screen
         name="progress"
-        options={{ title: "Progress", tabBarIcon: ({ color, size }) => <ChartColumn color={color} size={size - 2} strokeWidth={1.75} /> }}
+        options={{ title: "Progress", tabBarIcon: ({ color }) => <ChartColumn color={color} size={icons.md} strokeWidth={icons.stroke} /> }}
       />
       <Tabs.Screen
         name="settings"
-        options={{ title: "Settings", tabBarIcon: ({ color, size }) => <Settings2 color={color} size={size - 2} strokeWidth={1.75} /> }}
+        options={{ title: "Settings", tabBarIcon: ({ color }) => <Settings2 color={color} size={icons.md} strokeWidth={icons.stroke} /> }}
       />
     </Tabs>
   );

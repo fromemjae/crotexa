@@ -4,19 +4,19 @@ import { cn } from "./cn";
 
 const surface = "rounded-lg border border-hairline bg-surface";
 
-/** The one card style: hairline border on a raised paper surface, no drop shadow. */
+/** The one card style: hairline border on a flat surface, no drop shadow. */
 export function Card({ className, ...rest }: ViewProps & { className?: string }) {
   return <View className={cn(surface, className)} {...rest} />;
 }
 
-/** A linked card: lifts 2px and darkens its hairline on hover, settles on press. */
+/** A linked card: its rule turns to ink on hover and it fills on press. Nothing moves. */
 export function PressableCard({ className, ...rest }: PressableProps & { className?: string }) {
   return (
     <Pressable
       role="link"
       className={cn(
         surface,
-        "transition-all duration-200 hover:-translate-y-0.5 hover:border-faint active:translate-y-0 active:scale-[0.99]",
+        "transition-colors duration-base hover:border-ink active:bg-pressed",
         className,
       )}
       {...rest}

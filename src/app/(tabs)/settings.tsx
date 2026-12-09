@@ -15,6 +15,7 @@ import { BackupSection, DeleteSection } from "@/features/backup/DataSections";
 import { ByokSection } from "@/features/byok/ByokSection";
 import { InstallRow } from "@/features/onboarding/InstallGuide";
 import { NotificationsSection } from "@/features/push/NotificationsSection";
+import { PageHeader } from "@/features/shell/PageHeader";
 import { SyncBadge } from "@/features/shell/SyncBadge";
 import { loadTelemetrySetting, setTelemetrySetting } from "@/features/shell/telemetry";
 import { relativeTime } from "@/lib/time";
@@ -30,7 +31,7 @@ import { Toggle } from "@/ui/Toggle";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View className="mt-8 gap-3">
+    <View className="mb-8 gap-3">
       <Text variant="meta" tone="muted">
         {title}
       </Text>
@@ -89,9 +90,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
-      <View className="gap-1 pt-8">
-        <Text variant="display">Settings</Text>
-      </View>
+      <PageHeader title="Settings" />
 
       <Section title="Account">
         {state === "signed-in" ? (
@@ -128,8 +127,8 @@ export default function SettingsScreen() {
           onChange={setPreference}
           options={[
             { value: "system", label: "System" },
-            { value: "light", label: "Paper" },
-            { value: "dark", label: "Slate" },
+            { value: "light", label: "Light" },
+            { value: "dark", label: "Dark" },
           ]}
         />
         <Text variant="label">Text size</Text>

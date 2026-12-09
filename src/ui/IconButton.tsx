@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { Pressable, type PressableProps } from "react-native";
 
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 
 import { cn } from "./cn";
 
@@ -22,13 +23,13 @@ export function IconButton({
       role="button"
       accessibilityLabel={label}
       className={cn(
-        "h-11 w-11 items-center justify-center rounded-md transition-all duration-150 hover:bg-sunken active:scale-95",
+        "h-touch min-w-touch items-center justify-center rounded-md transition-all duration-fast hover:bg-hover active:bg-pressed active:scale-press",
         className,
       )}
       hitSlop={4}
       {...rest}
     >
-      <Icon size={20} color={color} strokeWidth={1.75} />
+      <Icon size={icons.md} color={color} strokeWidth={icons.stroke} />
     </Pressable>
   );
 }

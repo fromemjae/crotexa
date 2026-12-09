@@ -71,7 +71,7 @@ export default function SourceScreen() {
                   {range ? (
                     <>
                       {c.text.slice(0, range[0])}
-                      <Text className="rounded-sm bg-accent/20 font-serif-medium text-ink" accessibilityLabel={`Quoted: ${c.text.slice(range[0], range[1])}`}>
+                      <Text className="rounded-sm bg-accent/20 font-sans-semibold text-ink" accessibilityLabel={`Quoted: ${c.text.slice(range[0], range[1])}`}>
                         {c.text.slice(range[0], range[1])}
                       </Text>
                       {c.text.slice(range[1])}

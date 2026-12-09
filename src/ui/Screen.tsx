@@ -3,24 +3,32 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { cn } from "./cn";
+import { usePanel } from "./panelContext";
 
 /**
- * Page frame: paper ground, safe-area top inset, centred column capped at 720px so tablet and
- * desktop keep a readable measure. Bottom padding clears the tab bar.
+ * Page frame: paper ground, safe-area top inset, one column capped at 720px (`wide`: 1120px
+ * for the dashboard). Centred on its own, flush left beside the docked side panel.
  */
 export function Screen({
   children,
   header,
   scroll = true,
+  wide,
   className,
 }: {
   children: ReactNode;
   header?: ReactNode;
   scroll?: boolean;
+  wide?: boolean;
   className?: string;
 }) {
   const insets = useSafeAreaInsets();
-  const body = <View className={cn("w-full max-w-app self-center px-5 pb-10", className)}>{children}</View>;
+  const { docked } = usePanel();
+  const body = (
+    <View className={cn("w-full pb-10", wide ? "max-w-dashboard" : "max-w-app", docked ? "self-start px-gutter-lg" : "self-center px-gutter", className)}>
+      {children}
+    </View>
+  );
   return (
     <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       {header}

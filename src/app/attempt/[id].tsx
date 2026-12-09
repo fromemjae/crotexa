@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { db } from "@/data/local/db";
 import type { QuizMode } from "@/data/types";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { EmptyState } from "@/ui/EmptyState";
@@ -67,7 +68,7 @@ export default function AttemptScreen() {
           {attempt.completed_at ? ` · ${new Date(attempt.completed_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : " · not finished"}
         </Text>
         <View className="flex-row items-end gap-3">
-          <Text variant="display" className="text-[64px] leading-[68px]" style={{ fontVariant: ["tabular-nums"] }} accessibilityLabel={`Score ${pct} percent`}>
+          <Text variant="metric-lg" accessibilityLabel={`Score ${pct} percent`}>
             {pct}%
           </Text>
           <Text variant="body" tone="muted" className="pb-3">
@@ -101,7 +102,7 @@ export default function AttemptScreen() {
           q ? (
             <Card key={a.id} className="gap-2.5 p-4">
               <View className="flex-row items-center gap-2">
-                {a.is_correct ? <Check size={16} color={colors.success} strokeWidth={2.25} /> : <CircleX size={16} color={colors.danger} />}
+                {a.is_correct ? <Check size={icons.sm} color={colors.success} strokeWidth={icons.strokeBold} /> : <CircleX size={icons.sm} color={colors.danger} strokeWidth={icons.stroke} />}
                 <Text variant="meta" tone={a.is_correct ? "success" : "danger"}>
                   {String(i + 1).padStart(2, "0")} · {a.is_correct ? "Correct" : a.answer ? "Incorrect" : "Unanswered"}
                 </Text>

@@ -29,17 +29,17 @@ export function Sheet({
           accessibilityLabel="Close"
           role="button"
           onPress={onClose}
-          className="absolute inset-0 bg-black/40"
+          className="absolute inset-0 bg-scrim/scrim"
         />
         <View
           role="dialog"
           aria-modal
           aria-label={title}
-          className="w-full rounded-t-lg border border-hairline bg-surface px-5 pt-3 md:max-w-[480px] md:rounded-lg md:pb-5"
+          className="w-full rounded-t-lg border border-hairline bg-surface shadow-overlay px-5 pt-3 md:max-w-dialog md:rounded-lg md:pb-5"
           style={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
         >
           <View className="mb-4 h-1 w-10 self-center rounded-full bg-hairline md:hidden" />
-          <Text variant="title" className="text-[22px] leading-7">
+          <Text variant="subtitle">
             {title}
           </Text>
           {description ? (

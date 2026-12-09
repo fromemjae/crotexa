@@ -3,6 +3,7 @@ import { Linking, View } from "react-native";
 
 import { BYOK } from "@/config/ai";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { Banner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
 import { ConfirmSheet } from "@/ui/ConfirmSheet";
@@ -59,7 +60,7 @@ export function ByokSection() {
     <View className="gap-4">
       {stored ? (
         <View className="flex-row items-center gap-3">
-          <ShieldCheck size={20} color={colors.success} />
+          <ShieldCheck size={icons.md} color={colors.success} strokeWidth={icons.stroke} />
           <View className="flex-1">
             <Text variant="label">Your key is on</Text>
             <Text variant="caption" tone="muted">

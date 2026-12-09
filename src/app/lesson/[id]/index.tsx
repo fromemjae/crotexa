@@ -17,6 +17,7 @@ import { QuizSetupSheet } from "@/features/quiz/QuizSetupSheet";
 import { ShareLessonSheet } from "@/features/sharing/ShareLessonSheet";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { PressableCard } from "@/ui/Card";
 import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { EmptyState } from "@/ui/EmptyState";
@@ -150,17 +151,17 @@ export default function LessonScreen() {
           {rows
             .filter((r) => r.show)
             .map((r) => (
-              <PressableCard key={r.title} onPress={() => router.push(r.href)} className="min-h-[72px] flex-row items-center gap-4 px-4 py-4">
-                <r.icon size={22} color={colors.accent} strokeWidth={1.5} />
+              <PressableCard key={r.title} onPress={() => router.push(r.href)} className="min-h-area-sm flex-row items-center gap-4 px-4 py-4">
+                <r.icon size={icons.md} color={colors.accent} strokeWidth={icons.stroke} />
                 <View className="flex-1 gap-0.5">
-                  <Text variant="heading" className="font-serif-medium text-[20px]">
+                  <Text variant="heading">
                     {r.title}
                   </Text>
                   <Text variant="caption" tone="muted">
                     {r.meta}
                   </Text>
                 </View>
-                <ChevronRight size={18} color={colors.faint} />
+                <ChevronRight size={icons.md} color={colors.faint} strokeWidth={icons.stroke} />
               </PressableCard>
             ))}
         </View>

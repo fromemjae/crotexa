@@ -32,7 +32,7 @@ export function MasteryMeter({ value, label = "Mastery", compact = false }: { va
         <Text variant="meta" tone="muted">
           {label}
         </Text>
-        <Text variant={compact ? "label" : "title"} style={{ fontVariant: ["tabular-nums"] }}>
+        <Text variant={compact ? "label" : "title"} className="tabular-nums">
           {formatPct(value)}
         </Text>
       </View>

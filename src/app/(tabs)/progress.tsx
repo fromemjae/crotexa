@@ -4,7 +4,9 @@ import { View } from "react-native";
 import { WeekBars } from "@/features/progress/charts/WeekBars";
 import { MasteryMeter } from "@/features/progress/MasteryMeter";
 import { useOverview } from "@/features/progress/useStats";
+import { PageHeader } from "@/features/shell/PageHeader";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { Button } from "@/ui/Button";
 import { Card, PressableCard } from "@/ui/Card";
 import { EmptyState } from "@/ui/EmptyState";
@@ -20,23 +22,18 @@ export default function ProgressScreen() {
 
   return (
     <Screen>
-      <View className="pb-6 pt-5">
-        <Text variant="display">Progress</Text>
-        <Text variant="caption" tone="muted" className="mt-1">
-          Worked out on this device from your reviews and quiz answers.
-        </Text>
-      </View>
+      <PageHeader title="Progress" description="Worked out on this device from your reviews and quiz answers." />
       {!o ? null : (
         <View className="gap-4">
           <View className="flex-row gap-3">
             <Card className="flex-1 gap-1 p-4">
               <View className="flex-row items-center gap-1.5">
-                <Flame size={14} color={o.streak ? colors.accent : colors.faint} />
+                <Flame size={icons.sm} color={o.streak ? colors.accent : colors.faint} strokeWidth={icons.stroke} />
                 <Text variant="meta" tone="muted">
                   Streak
                 </Text>
               </View>
-              <Text variant="display" className="text-[40px] leading-[44px]" style={{ fontVariant: ["tabular-nums"] }} accessibilityLabel={`${o.streak} day streak`}>
+              <Text variant="metric" accessibilityLabel={`${o.streak} day streak`}>
                 {o.streak}
               </Text>
               <Text variant="caption" tone="muted">
@@ -47,7 +44,7 @@ export default function ProgressScreen() {
               <Text variant="meta" tone="muted">
                 Due today
               </Text>
-              <Text variant="display" className="text-[40px] leading-[44px]" style={{ fontVariant: ["tabular-nums"] }} accessibilityLabel={`${o.dueToday} cards due today`}>
+              <Text variant="metric" accessibilityLabel={`${o.dueToday} cards due today`}>
                 {o.dueToday}
               </Text>
               <Text variant="caption" tone="muted">
@@ -85,7 +82,7 @@ export default function ProgressScreen() {
                     </View>
                     <MasteryMeter value={mastery} compact />
                   </View>
-                  <ChevronRight size={18} color={colors.faint} />
+                  <ChevronRight size={icons.md} color={colors.faint} strokeWidth={icons.stroke} />
                 </PressableCard>
               ))
             )}

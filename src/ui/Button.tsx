@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { ActivityIndicator, Pressable, type PressableProps, View } from "react-native";
 
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 
 import { cn } from "./cn";
 import { Text } from "./Text";
@@ -11,17 +12,17 @@ type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: num
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const base =
-  "min-h-[44px] flex-row items-center justify-center gap-2 rounded-md px-4 transition-all duration-150 active:scale-[0.98] disabled:opacity-50";
+  "min-h-touch flex-row items-center justify-center gap-2 rounded-md px-4 transition-all duration-fast active:scale-press disabled:opacity-disabled";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-accent hover:opacity-90",
-  secondary: "border border-hairline bg-surface hover:border-faint hover:bg-sunken",
-  ghost: "bg-transparent hover:bg-sunken",
-  danger: "border border-danger/40 bg-surface hover:bg-danger/10",
+  primary: "bg-accent hover:bg-accent-hover",
+  secondary: "border border-outline bg-surface hover:border-ink hover:bg-hover active:bg-pressed",
+  ghost: "bg-transparent hover:bg-hover active:bg-pressed",
+  danger: "border border-danger bg-surface hover:bg-danger/10",
 };
 
 /**
- * The one button pair: primary (filled biro) and secondary (hairline on surface), plus ghost
+ * The one button pair: primary (filled biro) and secondary (outlined on surface), plus ghost
  * and danger variants of the same shape. Labels are a verb and an object ("Add lesson").
  */
 export function Button({
@@ -54,11 +55,11 @@ export function Button({
       {...rest}
     >
       <View className="h-5 w-5 items-center justify-center" style={{ display: loading || Icon ? "flex" : "none" }}>
-        {loading ? <ActivityIndicator size="small" color={fg} /> : Icon ? <Icon size={18} color={fg} strokeWidth={2} /> : null}
+        {loading ? <ActivityIndicator size="small" color={fg} /> : Icon ? <Icon size={icons.md} color={fg} strokeWidth={icons.stroke} /> : null}
       </View>
       <Text
         variant="label"
-        className="text-[15px]"
+        className=""
         style={{ color: fg }}
         numberOfLines={1}
       >

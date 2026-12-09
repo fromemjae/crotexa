@@ -31,7 +31,7 @@ function FlagForm({ itemType, itemId, onClose }: { itemType: FlagItemType; itemI
             aria-checked={reason === r}
             accessibilityLabel={r}
             onPress={() => setReason(r)}
-            className="min-h-[48px] flex-row items-center gap-3 border-b border-hairline"
+            className="min-h-field flex-row items-center gap-3 border-b border-hairline"
           >
             <View className={cn("h-5 w-5 items-center justify-center rounded-full border", reason === r ? "border-accent" : "border-faint")}>
               {reason === r ? <View className="h-2.5 w-2.5 rounded-full bg-accent" /> : null}

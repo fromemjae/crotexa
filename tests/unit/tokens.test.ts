@@ -2,14 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { SUBJECT_COLORS } from "@/config/subjectColors";
-import { hexToChannels, palettes, type Palette } from "@/theme/tokens";
+import { hexToChannels, masteryRamp, motion, ON_SWATCH, palettes, radii, states, typeScale, widths } from "@/theme/tokens";
 
 const css = readFileSync(new URL("../../src/theme/global.css", import.meta.url), "utf8");
-const cssVar: Record<keyof Palette, string> = {
-  paper: "paper", surface: "surface", sunken: "sunken", ink: "ink", muted: "muted", faint: "faint",
-  hairline: "hairline", accent: "accent", onAccent: "on-accent", accentWash: "accent-wash",
-  success: "success", warning: "warning", danger: "danger",
-};
+const kebab = (k: string) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 function block(selector: string): string {
   const start = css.indexOf(`${selector} {`);
@@ -34,29 +30,50 @@ describe("design tokens", () => {
     ["dark", ".dark:root"],
   ] as const)("global.css %s variables match tokens.ts", (scheme, selector) => {
     const b = block(selector);
-    for (const [key, name] of Object.entries(cssVar)) {
-      expect(b, `--c-${name}`).toContain(`--c-${name}: ${hexToChannels(palettes[scheme][key as keyof Palette])};`);
+    for (const [key, hex] of Object.entries(palettes[scheme])) expect(b).toContain(`--c-${kebab(key)}: ${hexToChannels(hex)};`);
+  });
+
+  it("global.css type, shape and motion values match tokens.ts", () => {
+    const b = block(":root");
+    for (const k of ["reading", "subtitle", "heading", "label"] as const) {
+      expect(b).toContain(`--t-${k}: ${typeScale[k][0]}px;`);
+      expect(b).toContain(`--t-${k}-lh: ${typeScale[k][1]}px;`);
     }
+    expect(b).toContain(`--w-measure: ${widths.measure}px;`);
+    expect(b).toContain(`--radius-sm: ${radii.sm}px;`);
+    expect(b).toContain(`--radius-md: ${radii.md}px;`);
+    expect(b).toContain(`--focus-width: ${states.focusWidth}px;`);
+    expect(b).toContain(`--focus-offset: ${states.focusOffset}px;`);
+    expect(b).toContain(`--dur-flip: ${motion.flip}ms;`);
+    expect(b).toContain(`--ease-panel: ${motion.easingPanel};`);
+  });
+
+  it("the page colour before the app loads matches the tokens", () => {
+    const html = readFileSync(new URL("../../public/index.html", import.meta.url), "utf8").toUpperCase();
+    const manifest = readFileSync(new URL("../../public/manifest.webmanifest", import.meta.url), "utf8");
+    for (const p of Object.values(palettes)) expect(html).toContain(`BACKGROUND: ${p.paper}`);
+    expect(manifest).toContain(`"background_color": "${palettes.light.paper}"`);
   });
 
   it.each(["light", "dark"] as const)("%s palette meets WCAG contrast", (scheme) => {
     const p = palettes[scheme];
-    for (const bg of [p.paper, p.surface]) {
-      expect(contrast(p.ink, bg)).toBeGreaterThanOrEqual(7);
-      expect(contrast(p.muted, bg)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(p.accent, bg)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(p.danger, bg)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(p.success, bg)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(p.warning, bg)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(p.faint, bg)).toBeGreaterThanOrEqual(3);
+    for (const ground of ["paper", "surface", "sunken", "hover", "pressed"] as const) {
+      const bg = p[ground];
+      expect(contrast(p.ink, bg), `ink on ${ground}`).toBeGreaterThanOrEqual(7);
+      expect(contrast(p.muted, bg), `muted on ${ground}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.accent, bg), `accent on ${ground}`).toBeGreaterThanOrEqual(4.5);
     }
-    expect(contrast(p.onAccent, p.accent)).toBeGreaterThanOrEqual(4.5);
+    for (const ground of ["paper", "surface", "hover"] as const)
+      for (const tone of ["faint", "danger", "success", "warning"] as const) expect(contrast(p[tone], p[ground]), `${tone} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+    for (const ground of ["paper", "surface", "sunken"] as const) expect(contrast(p.outline, p[ground]), `outline on ${ground}`).toBeGreaterThanOrEqual(3);
+    for (const fill of [p.accent, p.accentHover]) expect(contrast(p.onAccent, fill)).toBeGreaterThanOrEqual(4.5);
+    masteryRamp[scheme].fill.forEach((f, i) => expect(contrast(masteryRamp[scheme].ink[i]!, f), `mastery ${i}`).toBeGreaterThanOrEqual(4.5));
   });
 
   it("subject colours stay visible on paper and carry white check marks", () => {
     for (const c of SUBJECT_COLORS) {
       expect(contrast(c.hex, palettes.light.paper), c.name).toBeGreaterThanOrEqual(3);
-      expect(contrast("#FFFFFF", c.hex), c.name).toBeGreaterThanOrEqual(3);
+      expect(contrast(ON_SWATCH, c.hex), c.name).toBeGreaterThanOrEqual(3);
     }
   });
 });

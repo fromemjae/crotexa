@@ -126,6 +126,8 @@ export type Overview = {
   reviewsToday: number;
   week: DayActivity[];
   subjects: { subject: Subject; mastery: number | null; due: number }[];
+  /** Weakest topics across every subject, lowest accuracy first. */
+  weak: WeakTopic[];
 };
 
 export async function loadOverview(scheduler: Scheduler, now = new Date(), database: CortexaDB = db): Promise<Overview> {
@@ -165,6 +167,7 @@ export async function loadOverview(scheduler: Scheduler, now = new Date(), datab
     dueToday: buildDailyQueue(cards, now, { newIntroducedToday: introduced }).total,
     reviewsToday: week.at(-1)?.reviews ?? 0,
     week,
+    weak: perSubject.flatMap((s) => s?.weak ?? []).sort((a, b) => a.accuracy - b.accuracy),
     subjects: subjects.map((subject, i) => ({
       subject,
       mastery: perSubject[i]?.mastery ?? null,

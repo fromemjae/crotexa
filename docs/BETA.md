@@ -36,7 +36,7 @@ on the Admin page; above 10% means promote own keys harder (plan §15).
 - [ ] Share a lesson to a classmate in Messenger; they open it, sign in and land on the lesson.
 - [ ] Airplane Mode: review cards, take a quiz, search. Reconnect: the badge returns to synced.
 - [ ] VoiceOver: review three cards and answer one question without looking.
-- [ ] Settings → Text size → Larger: Today, a reviewer and a quiz are still comfortable.
+- [ ] Settings → Text size → Larger: Dashboard, a reviewer and a quiz are still comfortable.
 - [ ] Reviewer → Export → Print → save as PDF.
 - [ ] Export everything → Save to Files; Import it back ("Already up to date").
 - [ ] On a throwaway account: Delete my account, then try to sign in to the old library.

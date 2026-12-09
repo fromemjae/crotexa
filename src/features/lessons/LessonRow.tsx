@@ -17,7 +17,7 @@ export function LessonRow({ lesson, index }: { lesson: LessonSummary; index: num
     <Link href={{ pathname: "/lesson/[id]", params: { id: lesson.id } }} asChild>
       <Pressable
         role="link"
-        className="min-h-[64px] flex-row items-center gap-4 border-b border-hairline py-3.5 transition-colors duration-150 hover:bg-sunken/60 active:bg-sunken"
+        className="min-h-row flex-row items-center gap-4 border-b border-hairline py-3.5 transition-colors duration-fast hover:bg-hover active:bg-pressed"
       >
         <Text variant="meta" tone="faint" className="w-6 text-right">
           {String(index + 1).padStart(2, "0")}
@@ -30,7 +30,7 @@ export function LessonRow({ lesson, index }: { lesson: LessonSummary; index: num
             {meta}
           </Text>
         </View>
-        <StatusBadge label={status.label} tone={status.tone} />
+        <StatusBadge label={status.label} tone={status.tone} className="self-center" />
       </Pressable>
     </Link>
   );

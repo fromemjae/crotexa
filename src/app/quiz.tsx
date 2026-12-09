@@ -9,6 +9,7 @@ import { buildQuiz, type BuiltQuiz } from "@/features/quiz/buildQuiz";
 import { telemetry } from "@/features/shell/telemetry";
 import { isCorrect } from "@/study/grading";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { EmptyState } from "@/ui/EmptyState";
@@ -144,8 +145,8 @@ export default function QuizScreen() {
           actions={
             secondsLeft !== null ? (
               <View className="flex-row items-center gap-1.5 pr-3" accessibilityLabel={`${fmtClock(secondsLeft)} left`} role="timer">
-                <Clock size={16} color={secondsLeft < 60 ? colors.danger : colors.muted} />
-                <Text variant="meta" tone={secondsLeft < 60 ? "danger" : "muted"} style={{ fontVariant: ["tabular-nums"] }}>
+                <Clock size={icons.sm} color={secondsLeft < 60 ? colors.danger : colors.muted} strokeWidth={icons.stroke} />
+                <Text variant="meta" className="tabular-nums" tone={secondsLeft < 60 ? "danger" : "muted"}>
                   {fmtClock(secondsLeft)}
                 </Text>
               </View>
@@ -157,13 +158,13 @@ export default function QuizScreen() {
       <View className="gap-5 pt-3">
         <View className="gap-2">
           <ProgressBar value={answeredCount / items.length} label="Quiz progress" />
-          <Text variant="meta" tone="muted" style={{ fontVariant: ["tabular-nums"] }}>
+          <Text variant="meta" className="tabular-nums" tone="muted">
             Question {index + 1} of {items.length}
             {q.subtopic ? ` · ${q.subtopic}` : ""}
           </Text>
         </View>
 
-        <Text variant="title" style={{ fontSize: 24, lineHeight: 32 }} aria-live="polite">
+        <Text variant="title" aria-live="polite">
           {q.prompt}
         </Text>
 
@@ -192,8 +193,8 @@ export default function QuizScreen() {
                   disabled={isChecked}
                   onPress={() => choose(o)}
                   className={cn(
-                    "min-h-[52px] flex-row items-center gap-3 rounded-md border px-4 py-3 transition-colors duration-150",
-                    isRight ? "border-success/60 bg-success/10" : isWrongPick ? "border-danger/60 bg-danger/10" : selected ? "border-accent bg-accent/10" : "border-hairline bg-surface hover:bg-sunken",
+                    "min-h-field flex-row items-center gap-3 rounded-md border px-4 py-3 transition-colors duration-fast",
+                    isRight ? "border-success/60 bg-success/10" : isWrongPick ? "border-danger/60 bg-danger/10" : selected ? "border-accent bg-accent/10" : "border-hairline bg-surface hover:bg-hover",
                   )}
                 >
                   <Text variant="meta" tone="faint" className="w-4">
@@ -202,7 +203,7 @@ export default function QuizScreen() {
                   <Text variant="body" className="flex-1">
                     {o}
                   </Text>
-                  {isRight ? <Check size={18} color={colors.success} strokeWidth={2.25} /> : isWrongPick ? <CircleX size={18} color={colors.danger} /> : null}
+                  {isRight ? <Check size={icons.md} color={colors.success} strokeWidth={icons.strokeBold} /> : isWrongPick ? <CircleX size={icons.md} color={colors.danger} strokeWidth={icons.stroke} /> : null}
                 </Pressable>
               );
             })}

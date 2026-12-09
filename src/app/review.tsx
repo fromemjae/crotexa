@@ -13,6 +13,7 @@ import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 import { Text } from "@/ui/Text";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 
 const GRADES: { grade: Grade; label: string; key: string; tone: string }[] = [
   { grade: 1, label: "Again", key: "1", tone: "border-danger/40" },
@@ -56,7 +57,7 @@ export default function ReviewScreen() {
         <View className="gap-6 pt-6">
           {s.done.reviewed ? (
             <View className="gap-3">
-              <CircleCheck size={32} color={colors.success} strokeWidth={1.5} />
+              <CircleCheck size={icons.lg} color={colors.success} strokeWidth={icons.stroke} />
               <Text variant="display">Done for now.</Text>
               <Text variant="body" tone="muted" className="max-w-measure">
                 You reviewed {s.done.reviewed} {s.done.reviewed === 1 ? "card" : "cards"}
@@ -72,7 +73,7 @@ export default function ReviewScreen() {
         <View className="gap-5 pt-3">
           <View className="gap-2">
             <ProgressBar value={total ? s.done.reviewed / total : 0} label="Review progress" />
-            <Text variant="meta" tone="muted" style={{ fontVariant: ["tabular-nums"] }} aria-live="polite">
+            <Text variant="meta" className="tabular-nums" tone="muted" aria-live="polite">
               {s.remaining} left
               {s.current.fsrs_state === 0 ? " · new card" : s.current.fsrs_state === 2 ? " · review" : " · learning"}
             </Text>
@@ -84,7 +85,7 @@ export default function ReviewScreen() {
             onPress={s.reveal}
             className="min-h-[340px] justify-center gap-5 rounded-lg border border-hairline bg-surface p-6"
           >
-            <Text variant="title" className="text-center" style={{ fontSize: 24, lineHeight: 32 }}>
+            <Text variant="title" className="text-center">
               {s.current.front_text}
             </Text>
             {s.revealed ? (
@@ -114,7 +115,7 @@ export default function ReviewScreen() {
                     accessibilityLabel={`${g.label}${s.intervals ? `, next in ${s.intervals[g.grade]}` : ""}`}
                     disabled={s.busy}
                     onPress={() => void s.rate(g.grade)}
-                    className={cn("min-h-[64px] flex-1 items-center justify-center gap-0.5 rounded-md border bg-surface transition-all duration-150 hover:bg-sunken active:scale-[0.97]", g.tone)}
+                    className={cn("min-h-row flex-1 items-center justify-center gap-0.5 rounded-md border bg-surface transition-all duration-fast hover:bg-hover active:scale-press", g.tone)}
                   >
                     <Text variant="label">{g.label}</Text>
                     <Text variant="meta" tone="muted">

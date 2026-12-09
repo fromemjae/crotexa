@@ -6,6 +6,7 @@ import { DEFERRED_RATE_ALERT, deferredRate, formatAmount, usageMeters, FREE_TIER
 import { ReportedDecks } from "@/features/admin/ReportedDecks";
 import { useAdminOverview } from "@/features/admin/useAdmin";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { Banner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -24,12 +25,12 @@ function MeterRow({ m }: { m: Meter }) {
     <View className="gap-1.5" role="group" accessibilityLabel={`${m.label}: ${formatAmount(m.used, m.unit)} of ${formatAmount(m.cap, m.unit)}, ${pct(m.fraction)}${m.alert ? ", above the alert line" : ""}`}>
       <View className="flex-row items-baseline justify-between gap-3">
         <View className="flex-1 flex-row items-center gap-1.5">
-          {m.alert ? <TriangleAlert size={14} color={colors.warning} /> : null}
+          {m.alert ? <TriangleAlert size={icons.sm} color={colors.warning} strokeWidth={icons.stroke} /> : null}
           <Text variant="label" numberOfLines={1}>
             {m.label}
           </Text>
         </View>
-        <Text variant="meta" tone={m.alert ? "warning" : "muted"} style={{ fontVariant: ["tabular-nums"] }}>
+        <Text variant="meta" className="tabular-nums" tone={m.alert ? "warning" : "muted"}>
           {formatAmount(m.used, m.unit)} / {formatAmount(m.cap, m.unit)} · {pct(m.fraction)}
         </Text>
       </View>
@@ -92,7 +93,7 @@ export default function AdminScreen() {
 
           <Card className="gap-3 p-5">
             <Text variant="heading">Generation, last 24 h</Text>
-            <Text variant="body" style={{ fontVariant: ["tabular-nums"] }}>
+            <Text variant="body" className="tabular-nums">
               {Object.entries(data.jobs_24h).map(([k, v]) => `${k} ${v}`).join(" · ") || "No jobs"}
             </Text>
             {deferred !== null ? (

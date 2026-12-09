@@ -27,8 +27,8 @@ export function SegmentedControl<T extends string>({
             accessibilityLabel={o.label}
             onPress={() => onChange(o.value)}
             className={cn(
-              "min-h-[40px] flex-1 items-center justify-center rounded-sm transition-colors duration-150",
-              selected ? "border border-hairline bg-surface" : "hover:bg-surface/60",
+              "min-h-field flex-1 items-center justify-center rounded-sm transition-colors duration-fast",
+              selected ? "border border-outline bg-surface" : "hover:bg-hover",
             )}
           >
             <Text variant="label" tone={selected ? "ink" : "muted"}>

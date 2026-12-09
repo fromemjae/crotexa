@@ -60,7 +60,7 @@ export default function SearchScreen() {
               {title}
             </Text>
             {group.map((h) => (
-              <Pressable key={h.id} role="link" onPress={() => router.push(hrefFor(h))} className="min-h-[56px] justify-center gap-0.5 border-b border-hairline py-3 hover:bg-sunken">
+              <Pressable key={h.id} role="link" onPress={() => router.push(hrefFor(h))} className="min-h-field justify-center gap-0.5 border-b border-hairline py-3 hover:bg-hover">
                 <Text variant="label" numberOfLines={2}>
                   {h.title}
                 </Text>

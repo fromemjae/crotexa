@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates Cortexa's icons with no image tooling: an ink "C" ring on warm paper with a
+ * Generates Cortexa's icons with no image tooling: an ink "C" ring on neutral paper with a
  * biro-blue square at its opening (the cursor of a student writing). Supersampled for AA.
  * Usage: node scripts/make-icons.ts
  */
@@ -11,8 +11,8 @@ type RGB = [number, number, number];
 type RGBA = [number, number, number, number];
 type IconOptions = { bg: RGB | null; glyph: RGB; accent: RGB | null; scale: number };
 
-const PAPER: RGB = [246, 243, 236];
-const INK: RGB = [22, 24, 29];
+const PAPER: RGB = [250, 250, 250];
+const INK: RGB = [10, 10, 10];
 const BIRO: RGB = [31, 69, 214];
 
 function crc32(buf: Buffer): number {

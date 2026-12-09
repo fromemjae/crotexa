@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { View } from "react-native";
 
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 
 import { Button } from "./Button";
 import { cn } from "./cn";
@@ -34,7 +35,7 @@ export function Banner({
       className={cn("flex-row gap-3 rounded-lg border border-hairline bg-surface p-3.5", className)}
     >
       <View className="pt-0.5">
-        <Icon size={18} color={color} strokeWidth={1.75} />
+        <Icon size={icons.md} color={color} strokeWidth={icons.stroke} />
       </View>
       <View className="flex-1 gap-0.5">
         <Text variant="label">{title}</Text>

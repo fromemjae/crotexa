@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { useTheme } from "@/theme/ThemeProvider";
+import { radii, states } from "@/theme/tokens";
 import { Text } from "@/ui/Text";
 
 import type { DayActivity } from "../stats";
@@ -35,9 +36,9 @@ export function WeekBars({ days, height = 96 }: { days: DayActivity[]; height?: 
                 style={{
                   height: v ? Math.max(4, (v / max) * height) : 2,
                   backgroundColor: v ? colors.accent : colors.hairline,
-                  opacity: active === null || active === i ? 1 : 0.55,
-                  borderTopLeftRadius: v ? 4 : 0,
-                  borderTopRightRadius: v ? 4 : 0,
+                  opacity: active === null || active === i ? 1 : states.dimmedOpacity,
+                  borderTopLeftRadius: v ? radii.md : 0,
+                  borderTopRightRadius: v ? radii.md : 0,
                 }}
               />
             </Pressable>

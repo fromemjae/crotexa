@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Line, Polyline, Text as SvgText } from "react-native-svg";
 
-import { fontFamilies } from "@/theme/tokens";
+import { fontFamilies, typeScale } from "@/theme/tokens";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Text } from "@/ui/Text";
 
@@ -45,7 +45,7 @@ export function TrendChart({ points, height = 140 }: { points: TrendPoint[]; hei
             <Line key={g} x1={pad.l} x2={width - pad.r} y1={y(g)} y2={y(g)} stroke={colors.hairline} strokeWidth={1} />
           ))}
           {[0, 0.5, 0.75, 1].map((g) => (
-            <SvgText key={`t${g}`} x={pad.l - 6} y={y(g) + 4} fontSize={10} fill={colors.faint} textAnchor="end" fontFamily={fontFamilies.mono}>
+            <SvgText key={`t${g}`} x={pad.l - 6} y={y(g) + 4} fontSize={typeScale.meta[0]} fill={colors.faint} textAnchor="end" fontFamily={fontFamilies.sans}>
               {`${g * 100}`}
             </SvgText>
           ))}
@@ -53,7 +53,7 @@ export function TrendChart({ points, height = 140 }: { points: TrendPoint[]; hei
           {points.map((q, i) => (
             <Circle key={q.at} cx={x(i)} cy={y(q.pct)} r={i === sel ? 5 : 4} fill={colors.accent} stroke={colors.surface} strokeWidth={2} />
           ))}
-          <SvgText x={x(last) + 8} y={y(points[last]!.pct) + 4} fontSize={12} fill={colors.ink} fontFamily={fontFamilies.sansMedium}>
+          <SvgText x={x(last) + 8} y={y(points[last]!.pct) + 4} fontSize={typeScale.meta[0]} fill={colors.ink} fontFamily={fontFamilies.sansMedium}>
             {`${Math.round(points[last]!.pct * 100)}%`}
           </SvgText>
         </Svg>

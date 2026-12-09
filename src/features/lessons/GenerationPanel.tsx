@@ -10,6 +10,7 @@ import { Check, CloudOff, RefreshCw, TriangleAlert } from "@/ui/icons";
 import { ProgressBar } from "@/ui/ProgressBar";
 import { Text } from "@/ui/Text";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 
 const STEPS = [
   { key: "read", label: "Read your file on this phone" },
@@ -36,7 +37,7 @@ export function GenerationPanel({ lesson, hasSource }: { lesson: Lesson; hasSour
           {STEPS.map((s, i) => (
             <View key={s.key} className="flex-row items-center gap-3">
               <View className="h-5 w-5 items-center justify-center">
-                {i < index ? <Check size={16} color={colors.success} strokeWidth={2.25} /> : <View className={i === index ? "h-2 w-2 rounded-full bg-accent animate-pulse" : "h-2 w-2 rounded-full bg-hairline"} />}
+                {i < index ? <Check size={icons.sm} color={colors.success} strokeWidth={icons.strokeBold} /> : <View className={i === index ? "h-2 w-2 rounded-full bg-accent animate-pulse" : "h-2 w-2 rounded-full bg-hairline"} />}
               </View>
               <Text variant="body" tone={i <= index ? "ink" : "muted"}>
                 {s.label}

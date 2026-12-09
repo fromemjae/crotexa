@@ -5,6 +5,7 @@ import { PUSH } from "@/config/push";
 import { getMeta, setMeta } from "@/data/local/db";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Bell } from "@/ui/icons";
@@ -26,7 +27,7 @@ export function PushOptIn() {
   return (
     <Card className="gap-4 p-5">
       <View className="flex-row gap-3">
-        <Bell size={20} color={colors.accent} strokeWidth={1.75} />
+        <Bell size={icons.md} color={colors.accent} strokeWidth={icons.stroke} />
         <View className="flex-1 gap-1">
           <Text variant="label">Want a reminder to review?</Text>
           <Text variant="caption" tone="muted">

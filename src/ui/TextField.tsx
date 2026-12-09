@@ -27,8 +27,8 @@ export function TextField({
         aria-invalid={Boolean(error)}
         placeholderTextColor={colors.faint}
         className={cn(
-          "min-h-[48px] rounded-md border bg-sunken px-3.5 font-sans text-body text-ink",
-          error ? "border-danger" : "border-hairline focus:border-accent",
+          "min-h-field rounded-md border bg-surface px-3.5 font-sans text-body text-ink",
+          error ? "border-danger" : "border-outline focus:border-accent",
           className,
         )}
         {...rest}

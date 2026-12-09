@@ -33,10 +33,10 @@ function QuestionForm({ question, onClose }: { question: Question; onClose: () =
   const valid = prompt.trim() && answer.trim() && !answerError && (!isMcq || list.length >= 2);
   return (
     <>
-      <TextField label="Question" value={prompt} onChangeText={setPrompt} multiline maxLength={2000} className="min-h-[72px] py-3" />
-      {isMcq ? <TextField label="Choices" hint="One per line" value={options} onChangeText={setOptions} multiline className="min-h-[110px] py-3" /> : null}
+      <TextField label="Question" value={prompt} onChangeText={setPrompt} multiline maxLength={2000} className="min-h-area-sm py-3" />
+      {isMcq ? <TextField label="Choices" hint="One per line" value={options} onChangeText={setOptions} multiline className="min-h-area py-3" /> : null}
       <TextField label="Correct answer" value={answer} onChangeText={setAnswer} error={answer.trim() ? answerError : null} />
-      <TextField label="Explanation" value={explanation} onChangeText={setExplanation} multiline maxLength={2000} className="min-h-[72px] py-3" />
+      <TextField label="Explanation" value={explanation} onChangeText={setExplanation} multiline maxLength={2000} className="min-h-area-sm py-3" />
       <Button
         label="Save question"
         disabled={!valid}

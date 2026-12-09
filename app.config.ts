@@ -17,7 +17,7 @@ const config: ExpoConfig = {
   ios: { supportsTablet: true },
   android: {
     adaptiveIcon: {
-      backgroundColor: "#F6F3EC",
+      backgroundColor: "#FAFAFA",
       foregroundImage: "./assets/android-icon-foreground.png",
       backgroundImage: "./assets/android-icon-background.png",
       monochromeImage: "./assets/android-icon-monochrome.png",
@@ -31,8 +31,8 @@ const config: ExpoConfig = {
     shortName: "Cortexa",
     lang: "en",
     description: "Turn lecture files into reviewers, flashcards and quizzes, with per-lesson mastery tracking. Free.",
-    themeColor: "#F6F3EC",
-    backgroundColor: "#F6F3EC",
+    themeColor: "#FAFAFA",
+    backgroundColor: "#FAFAFA",
   },
   plugins: ["expo-router", "expo-font"],
   experiments: {

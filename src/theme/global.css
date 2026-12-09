@@ -3,37 +3,63 @@
 @tailwind utilities;
 
 /*
- * Colour variables (RGB channels). Mirrors src/theme/tokens.ts; tests/unit/tokens.test.ts
+ * Colour variables (RGB channels), then the type, shape and motion values web.css needs. Mirrors src/theme/tokens.ts; tests/unit/tokens.test.ts
  * checks they match. `.dark` is toggled on <html> by the ThemeProvider (and pre-paint by the
  * inline script in public/index.html, so there is no flash of the wrong theme).
  */
 :root {
-  --c-paper: 246 243 236;
-  --c-surface: 252 251 248;
-  --c-sunken: 238 234 224;
-  --c-ink: 22 24 29;
-  --c-muted: 85 88 95;
-  --c-faint: 104 106 113;
-  --c-hairline: 220 214 200;
+  --c-paper: 250 250 250;
+  --c-surface: 255 255 255;
+  --c-sunken: 240 240 240;
+  --c-ink: 10 10 10;
+  --c-muted: 82 82 82;
+  --c-faint: 107 107 107;
+  --c-hairline: 222 222 222;
+  --c-outline: 133 133 133;
   --c-accent: 31 69 214;
   --c-on-accent: 255 255 255;
   --c-accent-wash: 227 232 250;
+  --c-accent-hover: 24 54 171;
+  --c-hover: 240 240 240;
+  --c-pressed: 228 228 228;
+  --c-scrim: 0 0 0;
   --c-success: 29 107 69;
   --c-warning: 138 82 0;
   --c-danger: 179 38 30;
+
+  --t-reading: 18px;
+  --t-reading-lh: 29px;
+  --t-subtitle: 20px;
+  --t-subtitle-lh: 28px;
+  --t-heading: 18px;
+  --t-heading-lh: 24px;
+  --t-label: 14px;
+  --t-label-lh: 20px;
+  --w-measure: 640px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --dur-flip: 420ms;
+  --ease-panel: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .dark:root {
-  --c-paper: 17 19 22;
-  --c-surface: 25 28 33;
-  --c-sunken: 11 13 15;
-  --c-ink: 236 234 228;
-  --c-muted: 164 167 174;
-  --c-faint: 130 134 142;
-  --c-hairline: 43 47 54;
+  --c-paper: 10 10 10;
+  --c-surface: 20 20 20;
+  --c-sunken: 33 33 33;
+  --c-ink: 245 245 245;
+  --c-muted: 168 168 168;
+  --c-faint: 143 143 143;
+  --c-hairline: 46 46 46;
+  --c-outline: 115 115 115;
   --c-accent: 138 164 255;
   --c-on-accent: 11 16 32;
   --c-accent-wash: 28 37 64;
+  --c-accent-hover: 169 188 255;
+  --c-hover: 31 31 31;
+  --c-pressed: 43 43 43;
+  --c-scrim: 0 0 0;
   --c-success: 92 201 148;
   --c-warning: 230 169 74;
   --c-danger: 240 122 112;

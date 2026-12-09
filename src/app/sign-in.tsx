@@ -87,7 +87,7 @@ export default function SignInScreen() {
 
   return (
     <Screen>
-      <View className="w-full max-w-[420px] flex-1 justify-center gap-8 self-center py-10">
+      <View className="w-full max-w-form flex-1 justify-center gap-8 self-center py-10">
         {isInAppBrowser() ? <InAppBrowserBanner /> : null}
         <View className="gap-3">
           <Text variant="meta" tone="accent">
@@ -145,7 +145,7 @@ export default function SignInScreen() {
                 autoComplete="one-time-code"
                 textContentType="oneTimeCode"
                 maxLength={LIMITS.otpLength}
-                className="font-mono text-[22px] tracking-[6px]"
+                className="font-mono text-subtitle tracking-[6px]"
                 onSubmitEditing={submitCode}
                 autoFocus
                 error={error}

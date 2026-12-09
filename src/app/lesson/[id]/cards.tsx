@@ -38,7 +38,7 @@ function Face({ side, text, flagged }: { side: "Question" | "Answer"; text: stri
         </Text>
         {flagged ? <StatusBadge label="Flagged" tone="danger" /> : null}
       </View>
-      <Text variant={side === "Question" ? "title" : "reading"} className="text-center" style={side === "Question" ? { fontSize: 24, lineHeight: 32 } : undefined}>
+      <Text variant={side === "Question" ? "title" : "reading"} className="text-center">
         {text}
       </Text>
       <Text variant="caption" tone="faint" className="text-center">
@@ -130,7 +130,7 @@ export default function CardsScreen() {
       <View className="gap-1 pb-5 pt-4">
         <Text variant="title">{lesson.title}</Text>
         {count ? (
-          <Text variant="meta" tone="muted" style={{ fontVariant: ["tabular-nums"] }} aria-live="polite">
+          <Text variant="meta" className="tabular-nums" tone="muted" aria-live="polite">
             Card {Math.min(index, count - 1) + 1} of {count}
           </Text>
         ) : null}

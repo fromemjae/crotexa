@@ -11,6 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { takeAfterSignIn } from "@/features/auth/afterSignIn";
 import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
 import { startGenerationRunner } from "@/features/generation/generate";
+import { PanelShell } from "@/features/shell/SidePanel";
 import { installTelemetry, telemetry } from "@/features/shell/telemetry";
 import { captureInstallPrompt } from "@/lib/platform/installEnv";
 import { requestPersistentStorage } from "@/lib/platform/storagePersist";
@@ -53,31 +54,33 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false, animation: "slide_from_right", contentStyle: { flex: 1 } }}>
-        <Stack.Protected guard={inApp} redirectTo="/sign-in">
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="subject/[id]/index" />
-          <Stack.Screen name="subject/[id]/upload" options={{ animation: "slide_from_bottom" }} />
-          <Stack.Screen name="lesson/[id]/index" />
-          <Stack.Screen name="lesson/[id]/reviewer" />
-          <Stack.Screen name="lesson/[id]/cards" />
-          <Stack.Screen name="lesson/[id]/questions" />
-          <Stack.Screen name="lesson/[id]/source" />
-          <Stack.Screen name="review" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
-          <Stack.Screen name="quiz" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
-          <Stack.Screen name="attempt/[id]" />
-          <Stack.Screen name="search" options={{ animation: "fade" }} />
-          <Stack.Screen name="admin" />
-        </Stack.Protected>
-        {/* Reachable signed out, and from local mode ("Sign in to sync"). */}
-        <Stack.Protected guard={state !== "signed-in"} redirectTo="/">
-          <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
-        </Stack.Protected>
-        {/* Open to everyone, so the guards above need redirectTo (the default is any open screen). */}
-        <Stack.Screen name="privacy" />
-        <Stack.Screen name="terms" />
-        <Stack.Screen name="shared/[id]" />
-      </Stack>
+      <PanelShell enabled={inApp}>
+        <Stack screenOptions={{ headerShown: false, animation: "slide_from_right", contentStyle: { flex: 1 } }}>
+          <Stack.Protected guard={inApp} redirectTo="/sign-in">
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="subject/[id]/index" />
+            <Stack.Screen name="subject/[id]/upload" options={{ animation: "slide_from_bottom" }} />
+            <Stack.Screen name="lesson/[id]/index" />
+            <Stack.Screen name="lesson/[id]/reviewer" />
+            <Stack.Screen name="lesson/[id]/cards" />
+            <Stack.Screen name="lesson/[id]/questions" />
+            <Stack.Screen name="lesson/[id]/source" />
+            <Stack.Screen name="review" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
+            <Stack.Screen name="quiz" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
+            <Stack.Screen name="attempt/[id]" />
+            <Stack.Screen name="search" options={{ animation: "fade" }} />
+            <Stack.Screen name="admin" />
+          </Stack.Protected>
+          {/* Reachable signed out, and from local mode ("Sign in to sync"). */}
+          <Stack.Protected guard={state !== "signed-in"} redirectTo="/">
+            <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
+          </Stack.Protected>
+          {/* Open to everyone, so the guards above need redirectTo (the default is any open screen). */}
+          <Stack.Screen name="privacy" />
+          <Stack.Screen name="terms" />
+          <Stack.Screen name="shared/[id]" />
+        </Stack>
+      </PanelShell>
     </>
   );
 }
@@ -93,10 +96,10 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
         Something went wrong on this screen.
       </Text>
       <Text variant="body" tone="muted" className="max-w-measure text-center">
-        Your study data is safe on this phone. Try again, or go back to Today.
+        Your study data is safe on this phone. Try again, or go back to your dashboard.
       </Text>
       <Button label="Try again" onPress={() => void retry()} />
-      <Button label="Go to Today" variant="ghost" onPress={() => (typeof window !== "undefined" ? window.location.assign("/") : undefined)} />
+      <Button label="Go to Dashboard" variant="ghost" onPress={() => (typeof window !== "undefined" ? window.location.assign(`${(process.env.EXPO_BASE_URL ?? "").replace(/\/$/, "")}/`) : undefined)} />
     </View>
   );
 }

@@ -12,6 +12,7 @@ import { AFTER_SIGN_IN } from "@/features/auth/afterSignIn";
 import { openSharedDeck, reportDeck, type SharedDeck } from "@/features/sharing/sharing";
 import { telemetry } from "@/features/shell/telemetry";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { Button } from "@/ui/Button";
 import { ConfirmSheet } from "@/ui/ConfirmSheet";
 import { EmptyState } from "@/ui/EmptyState";
@@ -134,11 +135,11 @@ function DeckView({ id }: { id: string }) {
             <Text variant="label">Add it to</Text>
             <View role="radiogroup" accessibilityLabel="Subject" className="border-t border-hairline">
               {[...(subjects ?? []).map((s) => ({ id: s.id, title: s.title })), { id: NEW, title: "A new subject, “Shared with me”" }].map((s) => (
-                <Pressable key={s.id} role="radio" aria-checked={target === s.id} onPress={() => setTarget(s.id)} className="min-h-[48px] flex-row items-center justify-between gap-3 border-b border-hairline py-3">
+                <Pressable key={s.id} role="radio" aria-checked={target === s.id} onPress={() => setTarget(s.id)} className="min-h-field flex-row items-center justify-between gap-3 border-b border-hairline py-3">
                   <Text variant="body" className="flex-1">
                     {s.title}
                   </Text>
-                  {target === s.id ? <Check size={18} color={colors.accent} strokeWidth={2.25} /> : null}
+                  {target === s.id ? <Check size={icons.md} color={colors.accent} strokeWidth={icons.strokeBold} /> : null}
                 </Pressable>
               ))}
             </View>

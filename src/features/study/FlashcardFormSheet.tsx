@@ -23,8 +23,8 @@ function CardForm({ lessonId, card, onClose }: { lessonId: string; card: Flashca
   const valid = front.trim().length > 0 && back.trim().length > 0;
   return (
     <>
-      <TextField label="Front" value={front} onChangeText={setFront} multiline maxLength={2000} placeholder="A question or term" className="min-h-[72px] py-3" autoFocus />
-      <TextField label="Back" value={back} onChangeText={setBack} multiline maxLength={4000} placeholder="The answer" className="min-h-[110px] py-3" />
+      <TextField label="Front" value={front} onChangeText={setFront} multiline maxLength={2000} placeholder="A question or term" className="min-h-area-sm py-3" autoFocus />
+      <TextField label="Back" value={back} onChangeText={setBack} multiline maxLength={4000} placeholder="The answer" className="min-h-area py-3" />
       <Button
         label={card ? "Save card" : "Add card"}
         disabled={!valid}

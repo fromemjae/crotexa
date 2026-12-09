@@ -14,7 +14,7 @@ export default function NotFound() {
         <Text variant="display">This page isn&rsquo;t here.</Text>
         <Link href="/" className="mt-2 py-2.5">
           <Text variant="label" tone="accent">
-            Go to Today
+            Go to Dashboard
           </Text>
         </Link>
       </View>

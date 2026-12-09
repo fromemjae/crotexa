@@ -32,7 +32,7 @@ manual rows need your real deployment; do them on a test account.
 | Supabase | Pause the project in its dashboard, use the app, then restore it | "Offline mode" banner, studying works, changes sync after |
 | Primary hosting | Open the GitHub Pages URL | Same app; sign in to get your library |
 | Sign-in email | Wait for a code, tap "Didn't get a code? Use password instead" | Password login works |
-| Notifications | Block them in iOS Settings, finish a reviewer, reopen the app | "Reviewer ready" banner on Today |
+| Notifications | Block them in iOS Settings, finish a reviewer, reopen the app | "Reviewer ready" banner on the Dashboard |
 | Gemini photo reading | Turn off "Read photos and scans with AI", add a photo of notes | Read on the phone, slower |
 | Photo quality | Add a dark, blurry photo | "We couldn't read this" |
 | Backups | Download the latest artifact, decrypt it, restore into a local Postgres | It opens, and has rows |

@@ -44,7 +44,7 @@ export function Heatmap({ lessons }: { lessons: LessonStats[] }) {
                   onHoverOut={() => setActive((a) => (a === key ? null : a))}
                   onFocus={() => setActive(key)}
                   onPress={() => setActive((a) => (a === key ? null : key))}
-                  className="min-h-[52px] min-w-[96px] flex-1 justify-between rounded-[4px] px-2.5 py-2"
+                  className="min-h-field min-w-24 flex-1 justify-between rounded-sm px-2.5 py-2"
                   style={{
                     backgroundColor: bin === null ? colors.sunken : ramp.fill[bin],
                     borderWidth: 1,
@@ -65,7 +65,7 @@ export function Heatmap({ lessons }: { lessons: LessonStats[] }) {
         </View>
       ))}
 
-      <View className="min-h-[20px]" aria-live="polite">
+      <View className="min-h-5" aria-live="polite">
         {detail?.c.accuracy ? (
           <Text variant="caption" tone="muted">
             {detail.c.subtopic} · {detail.l.lesson.title}: {Math.round(detail.c.accuracy.accuracy * 100)}% over the last {detail.c.accuracy.answers} answers (recent ones count more)
@@ -78,7 +78,7 @@ export function Heatmap({ lessons }: { lessons: LessonStats[] }) {
           Accuracy
         </Text>
         {ramp.fill.map((f, i) => (
-          <View key={f} className="h-3 w-6 rounded-[2px]" style={{ backgroundColor: f, borderWidth: i === 0 ? 1 : 0, borderColor: colors.hairline }} />
+          <View key={f} className="h-3 w-6 rounded-sm" style={{ backgroundColor: f, borderWidth: i === 0 ? 1 : 0, borderColor: colors.hairline }} />
         ))}
         <Text variant="meta" tone="muted">
           &lt;40 → 90%+

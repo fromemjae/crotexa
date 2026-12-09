@@ -53,7 +53,7 @@ export function SubjectStudyPanel({ subjectId }: { subjectId: string }) {
                   {w.lessonTitle}
                 </Text>
               </View>
-              <Text variant="label" style={{ fontVariant: ["tabular-nums"] }}>
+              <Text variant="label" className="tabular-nums">
                 {formatPct(w.accuracy)}
               </Text>
             </View>

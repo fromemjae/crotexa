@@ -3,21 +3,24 @@ import { Text as RNText, type TextProps } from "react-native";
 import { cn } from "./cn";
 
 /**
- * Typography roles. Serif (Newsreader) carries study content and big readouts; the grotesk
- * (Schibsted) carries interface text; mono carries small status metadata.
+ * Typography roles: one grotesk, with size and weight as the only hierarchy. `metric` roles are
+ * for numbers (equal-width digits); `reading` is long-form study text.
  */
-export type TextVariant = "display" | "title" | "heading" | "body" | "reading" | "label" | "caption" | "meta";
+export type TextVariant = "metric-lg" | "metric" | "display" | "title" | "subtitle" | "heading" | "body" | "reading" | "label" | "caption" | "meta";
 export type TextTone = "ink" | "muted" | "faint" | "accent" | "danger" | "success" | "warning" | "on-accent";
 
 const variantClass: Record<TextVariant, string> = {
-  display: "font-serif text-display",
-  title: "font-serif-medium text-title",
+  "metric-lg": "font-sans-semibold text-metric-lg tabular-nums",
+  metric: "font-sans-semibold text-metric tabular-nums",
+  display: "font-sans-semibold text-display",
+  title: "font-sans-semibold text-title",
+  subtitle: "font-sans-semibold text-subtitle",
   heading: "font-sans-semibold text-heading",
   body: "font-sans text-body",
-  reading: "font-serif text-reading",
+  reading: "font-sans text-reading",
   label: "font-sans-medium text-label",
   caption: "font-sans text-caption",
-  meta: "font-mono text-meta uppercase",
+  meta: "font-sans-medium text-meta",
 };
 
 const toneClass: Record<TextTone, string> = {
@@ -31,7 +34,7 @@ const toneClass: Record<TextTone, string> = {
   "on-accent": "text-on-accent",
 };
 
-const roleFor: Partial<Record<TextVariant, "header">> = { display: "header", title: "header", heading: "header" };
+const headings: readonly TextVariant[] = ["metric-lg", "metric", "display", "title", "subtitle", "heading"];
 
 export function Text({
   variant = "body",
@@ -41,7 +44,7 @@ export function Text({
 }: TextProps & { variant?: TextVariant; tone?: TextTone; className?: string }) {
   return (
     <RNText
-      role={roleFor[variant] === "header" ? "heading" : undefined}
+      role={headings.includes(variant) ? "heading" : undefined}
       maxFontSizeMultiplier={1.6}
       className={cn(variantClass[variant], toneClass[tone], className)}
       {...rest}

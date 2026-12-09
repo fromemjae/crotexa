@@ -6,6 +6,7 @@ import { db, getMeta, setMeta } from "@/data/local/db";
 import { byokState } from "@/features/byok/byokKey";
 import { installEnv } from "@/lib/platform/installEnv";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { Card } from "@/ui/Card";
 import { IconButton } from "@/ui/IconButton";
 import { Check, ChevronRight, X } from "@/ui/icons";
@@ -17,7 +18,7 @@ const DISMISSED = "onboarding.dismissed";
 type Step = { key: string; title: string; body: string; done: boolean; onPress: () => void };
 
 /**
- * First steps on Today (plan §8.H): install, try the sample, add a file, and optionally your own
+ * First steps on the dashboard (plan §8.H): install, try the sample, add a file, and optionally your own
  * free AI key. Progress is read from the library itself. Notifications are offered on the
  * lesson screen after the first upload, when they first mean something (PushOptIn).
  */
@@ -77,10 +78,10 @@ export function GettingStarted() {
             accessibilityLabel={s.done ? `${s.title}, done` : undefined}
             disabled={s.done}
             onPress={s.onPress}
-            className={`min-h-[56px] flex-row items-center gap-3 py-3 ${i ? "border-t border-hairline" : ""}`}
+            className={`min-h-field flex-row items-center gap-3 py-3 ${i ? "border-t border-hairline" : ""}`}
           >
             <View className={`h-6 w-6 items-center justify-center rounded-full border ${s.done ? "border-success" : "border-hairline"}`}>
-              {s.done ? <Check size={14} color={colors.success} strokeWidth={2.5} /> : null}
+              {s.done ? <Check size={icons.sm} color={colors.success} strokeWidth={icons.strokeBold} /> : null}
             </View>
             <View className="flex-1 gap-0.5">
               <Text variant="label" tone={s.done ? "muted" : "ink"}>
@@ -92,7 +93,7 @@ export function GettingStarted() {
                 </Text>
               )}
             </View>
-            {s.done ? null : <ChevronRight size={18} color={colors.faint} />}
+            {s.done ? null : <ChevronRight size={icons.md} color={colors.faint} strokeWidth={icons.stroke} />}
           </Pressable>
         ))}
       </View>

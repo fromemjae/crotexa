@@ -20,7 +20,7 @@ import { Sheet } from "@/ui/Sheet";
 import { Text } from "@/ui/Text";
 import { TextField } from "@/ui/TextField";
 
-/** Reviewer reader: sanitised Markdown on a serif measure, key terms, edit and flag. */
+/** Reviewer reader: sanitised Markdown on a reading measure, key terms, edit and flag. */
 export default function ReviewerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useLessonData(id);
@@ -73,7 +73,7 @@ export default function ReviewerScreen() {
               <View className="border-t border-hairline">
                 {reviewer.key_terms_json.map((t) => (
                   <View key={t.term} className="gap-1 border-b border-hairline py-4">
-                    <Text variant="reading" className="font-serif-medium">
+                    <Text variant="reading" className="font-sans-semibold">
                       {t.term}
                     </Text>
                     <Text variant="body" tone="muted" className="max-w-measure">
@@ -152,7 +152,7 @@ function EditorForm({ reviewer, onClose }: { reviewer: Reviewer; onClose: () => 
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <TextField label="Reviewer" value={text} onChangeText={setText} multiline className="h-[50vh] py-3 font-mono text-[14px] leading-5" textAlignVertical="top" />
+      <TextField label="Reviewer" value={text} onChangeText={setText} multiline className="h-[50vh] py-3 font-mono text-body" textAlignVertical="top" />
       <Button
         label="Save reviewer"
         disabled={!text.trim()}

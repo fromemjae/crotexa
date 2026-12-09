@@ -10,6 +10,7 @@ import { unflagItem } from "@/features/study/itemActions";
 import { QuestionFormSheet } from "@/features/study/QuestionFormSheet";
 import { useRegenerate } from "@/features/study/useRegenerate";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { Banner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
 import { EmptyState } from "@/ui/EmptyState";
@@ -65,8 +66,8 @@ function QuestionRow({
               {q.options_json.map((o) => {
                 const right = o === q.correct_answer;
                 return (
-                  <View key={o} className={`min-h-[40px] flex-row items-center gap-2 rounded-md border px-3 py-2 ${right ? "border-success/50 bg-success/10" : "border-hairline"}`}>
-                    {right ? <Check size={16} color={colors.success} strokeWidth={2.25} /> : <View className="w-4" />}
+                  <View key={o} className={`min-h-field flex-row items-center gap-2 rounded-md border px-3 py-2 ${right ? "border-success/50 bg-success/10" : "border-hairline"}`}>
+                    {right ? <Check size={icons.sm} color={colors.success} strokeWidth={icons.strokeBold} /> : <View className="w-4" />}
                     <Text variant="body" className="flex-1">
                       {o}
                     </Text>
@@ -97,7 +98,7 @@ function QuestionRow({
               <Text variant="caption" tone="muted">
                 From your file
               </Text>
-              <Text variant="body" className="font-serif-italic">
+              <Text variant="body" className="font-sans-italic">
                 &ldquo;{q.source_quote}&rdquo;
               </Text>
             </View>

@@ -15,6 +15,7 @@ import { canFetchPages, parseLink, prepareArticle, preparePasted } from "@/featu
 import { findDuplicateLesson, prepareFile, saveAsLessons, titleFromFileName, type PreparedFile } from "@/features/ingest/ingestService";
 import { useSubject } from "@/features/subjects/useSubjects";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { SOURCE_LABEL } from "@/features/lessons/sourceLabel";
 import { IngestError, INGEST_MESSAGES } from "@/ingest/types";
 import { Banner } from "@/ui/Banner";
@@ -207,8 +208,8 @@ export default function UploadScreen() {
 
       {phase.name === "pick" && from === "file" ? (
         <PressableCard onPress={pick} className="items-start gap-3 border-dashed p-6">
-          <FileUp size={28} color={colors.accent} strokeWidth={1.5} />
-          <Text variant="heading" className="font-serif-medium text-[22px]">
+          <FileUp size={icons.lg} color={colors.accent} strokeWidth={icons.stroke} />
+          <Text variant="subtitle">
             Choose a file
           </Text>
           <Text variant="body" tone="muted">

@@ -16,7 +16,7 @@ export function Stepper({ label, value, min, max, step = 1, onChange }: { label:
         className="flex-row items-center rounded-md border border-hairline bg-sunken"
       >
         <IconButton icon={Minus} label={`Fewer ${label.toLowerCase()}`} onPress={() => set(value - step)} disabled={value <= min} />
-        <Text variant="label" aria-live="polite" className="w-9 text-center" style={{ fontVariant: ["tabular-nums"] }}>
+        <Text variant="label" aria-live="polite" className="w-9 text-center tabular-nums">
           {value}
         </Text>
         <IconButton icon={Plus} label={`More ${label.toLowerCase()}`} onPress={() => set(value + step)} disabled={value >= max} />

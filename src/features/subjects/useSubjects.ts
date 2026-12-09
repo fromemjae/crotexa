@@ -52,13 +52,3 @@ export function useLessons(subjectId: string | undefined): LessonSummary[] | und
     }));
   }, [subjectId]);
 }
-
-/** Cards due now across all subjects (FSRS queue arrives in Phase 3; due_at is already set). */
-/** Cards in today's review queue: due by the end of the local day, plus today's new-card allowance. */
-export function useDueCount(): number | undefined {
-  return useLiveQuery(async () => {
-    const now = new Date();
-    const [cards, introduced] = await Promise.all([db.flashcards.toArray(), newCardsIntroducedToday(now)]);
-    return buildDailyQueue(cards, now, { newIntroducedToday: introduced }).total;
-  }, []);
-}

@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import { installEnv, promptInstall } from "@/lib/platform/installEnv";
 import { useTheme } from "@/theme/ThemeProvider";
+import { icons } from "@/theme/tokens";
 import { Button } from "@/ui/Button";
 import { Check, Share, Smartphone, SquarePlus } from "@/ui/icons";
 import { Sheet } from "@/ui/Sheet";
@@ -39,7 +40,7 @@ export function useInstall() {
       {STEPS[env.platform].map((s, i) => (
         <View key={s.text} className="flex-row items-center gap-4">
           <View className="h-11 w-11 items-center justify-center rounded-md border border-hairline bg-sunken">
-            <s.icon size={20} color={colors.accent} strokeWidth={1.75} />
+            <s.icon size={icons.md} color={colors.accent} strokeWidth={icons.stroke} />
           </View>
           <Text variant="body" className="flex-1">
             {i + 1}. {s.text}
@@ -63,7 +64,7 @@ export function InstallRow() {
   const { canInstall, start, guide } = useInstall();
   if (!canInstall) return null;
   return (
-    <View className="mt-8">
+    <View className="mb-8">
       <Button label="Add Cortexa to your Home Screen" icon={Smartphone} variant="secondary" fullWidth onPress={() => void start()} />
       {guide}
     </View>
