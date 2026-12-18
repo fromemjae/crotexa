@@ -20,7 +20,7 @@ jobs:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install psql
         run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client jq
       - name: Measure and compare
